@@ -1,0 +1,54 @@
+export const SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
+export const NOTIFY_UUID = "0000fff1-0000-1000-8000-00805f9b34fb";
+export const SECONDARY_UUID = "0000fff2-0000-1000-8000-00805f9b34fb";
+
+export function dataViewToBytes(dataView) {
+  return Array.from(new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength));
+}
+
+export function bytesToHex(bytes) {
+  return bytes.map((byte) => byte.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+}
+
+export function bytesToDecimal(bytes) {
+  return bytes.join(" ");
+}
+
+export function escapeCsv(value) {
+  const text = value == null ? "" : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+export function logsToCsv(logs) {
+  const headers = [
+    "sequence",
+    "received_at_iso",
+    "elapsed_ms",
+    "device_name",
+    "characteristic_uuid",
+    "byte_length",
+    "hex",
+    "decimal_bytes",
+    "known_weight_g",
+    "data_kind",
+    "note",
+  ];
+  const rows = logs.map((entry) => [
+    entry.sequence,
+    entry.receivedAtIso,
+    entry.elapsedMs,
+    entry.deviceName,
+    entry.characteristicUuid,
+    entry.byteLength,
+    entry.hex,
+    entry.decimalBytes,
+    entry.knownWeightG ?? "",
+    entry.knownWeightG == null ? "raw_observation" : "measured_with_known_weight",
+    entry.note ?? "",
+  ]);
+  return `\uFEFF${[headers, ...rows].map((row) => row.map(escapeCsv).join(",")).join("\r\n")}\r\n`;
+}
+
+export function formatElapsed(milliseconds) {
+  return `${(milliseconds / 1000).toFixed(3)} s`;
+}

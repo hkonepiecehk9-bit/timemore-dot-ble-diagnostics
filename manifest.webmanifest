@@ -1,0 +1,10 @@
+{
+  "name": "Dot BLE通信診断",
+  "short_name": "Dot診断",
+  "description": "TIMEMORE Black Mirror DotのBLE通知を記録する通信診断ツール",
+  "lang": "ja",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f0e8",
+  "theme_color": "#211a16"
+}

@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { bytesToHex, bytesToDecimal, dataViewToBytes, escapeCsv, logsToCsv, formatElapsed } from "../ble-utils.js";
+
+test("DataViewの範囲だけをバイト配列へ変換する", () => {
+  const buffer = Uint8Array.from([99, 2, 1, 255, 88]).buffer;
+  assert.deepEqual(dataViewToBytes(new DataView(buffer, 1, 3)), [2, 1, 255]);
+});
+
+test("バイト配列を大文字2桁のHEXへ変換する", () => {
+  assert.equal(bytesToHex([2, 1, 15, 255]), "02 01 0F FF");
+  assert.equal(bytesToDecimal([2, 1, 15, 255]), "2 1 15 255");
+});
+
+test("CSVで必要な値だけを引用符でエスケープする", () => {
+  assert.equal(escapeCsv("plain"), "plain");
+  assert.equal(escapeCsv('100g, "stable"'), '"100g, ""stable"""');
+});
+
+test("CSVにデータ種別と既知重量を明示する", () => {
+  const csv = logsToCsv([
+    {
+      sequence: 1,
+      receivedAtIso: "2026-12-15T00:00:00.000Z",
+      elapsedMs: 125,
+      deviceName: "TIMEMORE_Dot",
+      characteristicUuid: "fff1",
+      byteLength: 2,
+      hex: "02 01",
+      decimalBytes: "2 1",
+      knownWeightG: 100,
+      note: "既知重量",
+    },
+  ]);
+  assert.match(csv, /known_weight_g,data_kind,note/);
+  assert.match(csv, /100,measured_with_known_weight/);
+  assert.ok(csv.startsWith("\uFEFF"));
+});
+
+test("経過時間を秒で表示する", () => {
+  assert.equal(formatElapsed(1234), "1.234 s");
+});

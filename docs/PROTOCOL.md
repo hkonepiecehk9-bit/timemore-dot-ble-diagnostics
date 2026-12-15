@@ -1,0 +1,57 @@
+# Dot BLEプロトコル調査記録
+
+## 既知情報
+
+| 項目 | 値 | 状態 | 情報源 |
+|---|---|---|---|
+| デバイス名 | `TIMEMORE_Dot` | 実機確認済み | ユーザー提供の検証結果 |
+| Service UUID | `FFF0` | 実機確認済み | ユーザー提供の検証結果 |
+| Notify Characteristic | `FFF1` | 実機確認済み | ユーザー提供の検証結果 |
+| 追加Characteristic | `FFF2` | 存在を確認済み | ユーザー提供の検証結果 |
+| Manufacturer ID | `FFFF` | 実機確認済み | ユーザー提供の検証結果 |
+| Manufacturer Data | `0201` | 実機確認済み | ユーザー提供の検証結果 |
+| 計量仕様 | 0.2〜1,200 g、0.1 g単位 | 公式記載 | TIMEMORE公式製品ページ |
+
+## 未確定情報
+
+重量データの位置、バイト順序、符号、換算係数、フレーム境界、チェックサム、状態フラグは未確定です。現段階では推定値を記載しません。
+
+## 実測手順
+
+同じ条件を最低5秒維持し、各条件の連続通知を保存してください。物体の実重量は、校正済み分銅または信頼できる別の秤で確認した値だけを「既知重量」とします。
+
+| 順序 | 条件 | 入力する既知重量 | メモ例 |
+|---:|---|---:|---|
+| 1 | 無負荷・安定 | 0.0 g | `zero_before` |
+| 2 | 既知重量A・安定 | 実測値 | `weight_a_stable` |
+| 3 | 無負荷へ戻す | 0.0 g | `zero_after_a` |
+| 4 | 既知重量B・安定 | 実測値 | `weight_b_stable` |
+| 5 | 既知重量A+B・安定 | 合計実測値 | `weight_a_b_stable` |
+| 6 | 物体を載せる途中 | 空欄 | `transition_up` |
+| 7 | 物体を降ろす途中 | 空欄 | `transition_down` |
+
+現在のUIでは既知重量ラベルは「次の1通知」だけに付きます。安定時に同じ重量を複数点記録する場合、数回予約してください。ラベルなしの通知も前後関係の解析用にCSVへ残ります。
+
+## CSVのデータ区分
+
+- `raw_observation`: 既知重量ラベルを付けていない生の観測値
+- `measured_with_known_weight`: ユーザーが既知重量を入力して紐づけた実測データ
+
+ダミーデータ生成機能はありません。自動テスト内の固定値はソフトウェア変換テスト専用であり、実機測定値ではありません。
+
+## 解析開始条件
+
+次のすべてを満たすCSVを受領後、差分と反復性を調べます。
+
+1. 0 gを含む3点以上の既知重量
+2. 各点で複数回の通知
+3. 同じ重量へ戻した際の再現データ
+4. 使用した既知重量と測定方法のメモ
+
+この条件を満たしても、対応関係が一意に確認できなければデコーダーは実装しません。
+
+## 参照資料
+
+- [TIMEMORE Black Mirror Dot 公式製品ページ](https://timemore.jp/products/timemore-black-mirror-dot-coffee-weighing-platform)
+- [Google Chrome Web Bluetooth Notifications Sample](https://googlechrome.github.io/samples/web-bluetooth/notifications.html)
+- [MDN Web Bluetooth API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API)

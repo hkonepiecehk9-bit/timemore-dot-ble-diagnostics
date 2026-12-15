@@ -1,0 +1,11 @@
+{
+  "name": "timemore-dot-ble-diagnostics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/dev-server.cjs",
+    "test": "node --test",
+    "check": "node --check app.js && node --check ble-utils.js && node --check service-worker.js"
+  }
+}
