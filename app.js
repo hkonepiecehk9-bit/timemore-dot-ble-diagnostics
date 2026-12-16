@@ -116,8 +116,15 @@ const conditions = [
   ["F", "10円 × 6"], ["G", "10円 × 10"], ["H", "500円 × 3"],
   ["I", "マグカップ"], ["ZERO2", "無負荷・終了"],
 ];
+const highConditions = [
+  ["J", "約200 g"], ["K", "約300 g"], ["L", "約500 g"],
+  ["M", "約700 g"], ["N", "約1,000 g"], ["O", "約1,100 g"],
+];
+const sheetChoice = document.querySelector("#sheetChoice");
+sheetChoice.onchange = refreshSheet;
 let online = false;
-const measurements = conditions.map(([note, name]) => {
+const measurements = [...highConditions, ...conditions].map(([note, name], index) => {
+  const group = index < highConditions.length ? "high" : "standard";
   const tr = document.querySelector("#measureRows").insertRow();
   const title = tr.insertCell();
   const code = document.createElement("small");
@@ -134,7 +141,8 @@ const measurements = conditions.map(([note, name]) => {
   const button = document.createElement("button");
   button.className = "button button-primary";
   tr.insertCell().append(button);
-  const row = { tr, input, button, note, name, count: 0 };
+  if (group === "high") input.min = "0.1";
+  const row = { tr, input, button, note, name, group, count: 0 };
   button.onclick = () => {
     if (pendingLabel?.row === row) {
       clearPendingLabel("測定を中断しました。");
@@ -149,7 +157,10 @@ const measurements = conditions.map(([note, name]) => {
 
 function refreshSheet() {
   const active = pendingLabel?.row;
+  sheetChoice.disabled = Boolean(active);
+  document.querySelector("#highHint").hidden = sheetChoice.value !== "high";
   for (const row of measurements) {
+    row.tr.hidden = row.group !== sheetChoice.value;
     const done = row.count === 3;
     row.tr.classList.toggle("done", done);
     row.input.disabled = row.count > 0 || active === row;
@@ -158,7 +169,8 @@ function refreshSheet() {
     else if (done) row.button.textContent = "✓ 完了";
     else row.button.textContent = row.count ? "再開 " + row.count + "/3" : "記録";
   }
-  document.querySelector("#completed").textContent = measurements.filter(r => r.count === 3).length + " / 11 完了";
+  const visible = measurements.filter(row => !row.tr.hidden);
+  document.querySelector("#completed").textContent = visible.filter(r => r.count === 3).length + " / " + visible.length + " 完了";
   elements.armLabelButton.disabled = Boolean(active);
   if (active) sheetStatus.textContent = active.name + " 記録中 " + active.count + "/3（約1秒間隔）";
   else if (!online) sheetStatus.textContent = "接続後に記録できます。";

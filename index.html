@@ -96,8 +96,15 @@
       <section class="card sheet" aria-labelledby="sheetTitle">
         <div class="section-heading">
           <h2 id="sheetTitle">測定チェックリスト</h2>
-          <strong id="completed">0 / 11 完了</strong>
+          <strong id="completed">0 / 6 完了</strong>
         </div>
+        <label>測定表
+          <select id="sheetChoice" style="font-size:16px;padding:10px;margin-bottom:10px">
+            <option value="high">高重量 J〜O</option>
+            <option value="standard">基本 ZERO1・A〜I・ZERO2</option>
+          </select>
+        </label>
+        <p id="highHint" class="supporting">目安に近い容器込みの総重量を入力してください。上限は1,200 gです。190 g超で「判定範囲外」と表示されても通知を記録できます。</p>
         <p class="supporting">別の秤で量ったものをDotに載せ、5秒待ってから実測値を入力し「記録」を押してください。3件の記録が終わるまで荷重を保ちます。</p>
         <p id="sheetStatus" role="status">接続後に記録できます。</p>
         <table class="measurements">
@@ -175,7 +182,7 @@
     </main>
 
     <footer>
-      <p>抽出検証版 <span id="appVersion">v0.6.0</span></p>
+      <p>抽出検証版 <span id="appVersion">v0.6.1</span></p>
     </footer>
 
     <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
@@ -191,6 +198,6 @@
       <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
       <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
     </dialog>
-    <script type="module" src="app.js?v=9"></script>
+    <script type="module" src="app.js?v=10"></script>
   </body>
 </html>
