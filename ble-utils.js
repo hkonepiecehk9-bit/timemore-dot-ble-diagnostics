@@ -3,6 +3,8 @@ export const NOTIFY_UUID = "0000fff1-0000-1000-8000-00805f9b34fb";
 export const SECONDARY_UUID = "0000fff2-0000-1000-8000-00805f9b34fb";
 
 // 注湯中に変化した11・12バイト目は重量計算に使わない。
+export const MAX_TENTHS = 10941;
+
 export function referenceGrams(bytes) {
   // 実測で確認した10バイトの前置データに限り、後続の重量通知を読む。
   const leading = [0xa5, 0x5a, 1, 5, 0, 2, 1, 0x27, 0, 0];
@@ -13,7 +15,7 @@ export function referenceGrams(bytes) {
   if (bytes.length !== 17 || prefix.some((value, i) => bytes[i] !== value)) return null;
   if (bytes.slice(12).some(value => value !== 0)) return null;
   const tenths = bytes[8] * 256 + bytes[9];
-  return tenths <= 1900 ? tenths / 10 : null;
+  return tenths <= MAX_TENTHS ? tenths / 10 : null;
 }
 
 export function createFlowMeter() {

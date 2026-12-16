@@ -13,6 +13,11 @@ test("注湯中の補助バイトが変化しても重量を表示し、未対�
   assert.equal(referenceGrams(frame), 150);
   assert.equal(referenceGrams(frame.slice(1)), null);
   frame[8] = 8;
+  assert.equal(referenceGrams(frame), 226.8);
+  frame[8] = 42;
+  frame[9] = 189;
+  assert.equal(referenceGrams(frame), 1094.1);
+  frame[9]++;
   assert.equal(referenceGrams(frame), null);
 });
 

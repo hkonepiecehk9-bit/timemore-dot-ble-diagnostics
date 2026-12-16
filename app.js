@@ -9,7 +9,8 @@ import {
   formatElapsed,
   referenceGrams,
   createFlowMeter,
-} from "./ble-utils.js?v=8";
+  MAX_TENTHS,
+} from "./ble-utils.js?v=11";
 
 const flow = createFlowMeter();
 const rateDisplay = document.querySelector("#rateDisplay");
@@ -26,8 +27,8 @@ function showWeight(empty = "—") {
   untare.disabled = offset === null;
   document.querySelector("#weightLabel").textContent = offset === null ? "総重量" : "風袋引き後の重量";
   weightDisplay.textContent = gross === null ? empty : ((gross - (offset ?? 0)) / 10).toFixed(1) + " g";
-  document.querySelector("#tareStatus").textContent = offset === null ? "容器込みで190 gまで" :
-    "風袋 " + (offset / 10).toFixed(1) + " g · 正味上限 " + ((1900 - offset) / 10).toFixed(1) + " g";
+  document.querySelector("#tareStatus").textContent = offset === null ? "容器込みで" + MAX_TENTHS / 10 + " gまで" :
+    "風袋 " + (offset / 10).toFixed(1) + " g · 正味上限 " + ((MAX_TENTHS - offset) / 10).toFixed(1) + " g";
 }
 function clearReading() {
   clearTimeout(expiry);
@@ -185,21 +186,40 @@ if (!hasWebBluetooth) {
   setStatus("このブラウザではWeb Bluetoothを利用できません。Bluefyで開いてください。", true);
 }
 
-elements.connectButton.addEventListener("click", connect);
+elements.connectButton.addEventListener("click", () => connect());
+const retry = document.querySelector("#retry");
+let waitingForData = false;
+retry.onclick = () => {
+  const previous = bluetoothDevice;
+  disconnect();
+  connect(previous);
+};
+function watchNotifications() {
+  clearTimeout(expiry);
+  expiry = setTimeout(() => {
+    if (!online) return;
+    clearReading();
+    retry.hidden = false;
+    waitingForData = true;
+    elements.connectionBadge.textContent = "通知停止";
+    setStatus("1.5秒以上通知が届いていません。再接続すると風袋は解除されます。", true);
+    if (pendingLabel) clearPendingLabel("通知停止のため記録を中断しました。");
+  }, 1500);
+}
 elements.disconnectButton.addEventListener("click", disconnect);
 elements.armLabelButton.addEventListener("click", armKnownWeight);
 elements.cancelLabelButton.addEventListener("click", () => clearPendingLabel());
 elements.exportButton.addEventListener("click", exportCsv);
 elements.clearButton.addEventListener("click", clearLogs);
 
-async function connect() {
+async function connect(previous) {
   if (!hasWebBluetooth) return;
 
   setConnectionState("connecting");
   setStatus("デバイス選択画面で TIMEMORE_Dot を選んでください。");
 
   try {
-    bluetoothDevice = await navigator.bluetooth.requestDevice({
+    bluetoothDevice = previous ?? await navigator.bluetooth.requestDevice({
       filters: [{ namePrefix: "TIMEMORE_Dot" }],
       optionalServices: [SERVICE_UUID],
     });
@@ -215,7 +235,8 @@ async function connect() {
 
     captureStartedAt = performance.now();
     setConnectionState("connected");
-    setStatus("FFF1の通知を受信中です。スケールに物を載せてください。");
+    setStatus("FFF1の通知待ちです。");
+    watchNotifications();
   } catch (error) {
     console.error(error);
     cleanConnectionReferences();
@@ -253,8 +274,13 @@ function handleNotification(event) {
   const grams = referenceGrams(bytes);
   gross = grams === null ? null : Math.round(grams * 10);
   showWeight("判定範囲外");
-  clearTimeout(expiry);
-  expiry = setTimeout(clearReading, 1500);
+  if (online && waitingForData) {
+    waitingForData = false;
+    retry.hidden = true;
+    elements.connectionBadge.textContent = "接続中";
+    setStatus("FFF1の通知を受信中です。");
+  }
+  watchNotifications();
   const now = new Date();
   const timestamp = performance.now();
   const rate = flow(timestamp, grams);
@@ -459,6 +485,8 @@ function updateLogControls() {
 }
 
 function setConnectionState(state) {
+  retry.hidden = true;
+  waitingForData = state === "connected";
   if (state !== "connected") {
     offset = null;
     clearReading();
