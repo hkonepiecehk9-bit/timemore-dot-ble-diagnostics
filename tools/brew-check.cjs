@@ -5,7 +5,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  for(const width of [390,744]){
  const p=await b.newPage({viewport:{width,height:850},serviceWorkers:"block"});
  p.setDefaultTimeout(3000);
- p.on("pageerror",e=>console.error(e));
+ const errors=[];
+ p.on("pageerror",e=>errors.push(e.message));
  await p.route("https://localhost/**",r=>r.fulfill({path:new URL(r.request().url()).pathname.slice(1)||"index.html"}));
  await p.addInitScript(()=>{
  const c=new EventTarget(); c.startNotifications=async()=>{};
@@ -22,7 +23,40 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  assert.equal(await read("weightDisplay"),"20.2 g");
  console.log(width,await p.evaluate(()=>[document.body.scrollWidth,clock.getBoundingClientRect().top,weightDisplay.getBoundingClientRect().bottom,autoPour.getBoundingClientRect().bottom]));
  await click("toggleClock");await click("resetClock");await click("toggleClock");await p.waitForTimeout(250);assert.notEqual(await read("clock"),"00:00.0");
- await click("toggleClock");await click("resetClock");await emit(1224);await click("autoPour");await p.waitForTimeout(1650);assert.equal(await read("weightDisplay"),"—");await emit(1333);await p.waitForTimeout(220);await emit(1444);assert.equal(await read("clock"),"00:00.0");await p.close();
+ await click("toggleClock");await click("resetClock");await emit(1224);await click("autoPour");await p.waitForTimeout(1650);assert.equal(await read("weightDisplay"),"—");await emit(1333);await p.waitForTimeout(220);await emit(1444);assert.equal(await read("clock"),"00:00.0");
+
+ // 合成通知を仮想時間で再生。器具と粉650 g、1投目50 g、2投目250 g。
+ await p.clock.install();
+ await p.reload();
+ await click("connectButton");
+ await emit(6500);
+ await click("autoPour");
+ await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+500)));
+ await p.evaluate(()=>{
+   let i=0;
+   window.pours=setInterval(()=>{
+     i++;
+     const water=Math.min(500,i*10)+Math.min(2500,Math.max(0,i-350)*10);
+     window.emit(6500+water);
+   },100);
+ });
+ for(const [delta,weight,time] of [[5000,"50.0","00:04.9"],[30000,"50.0","00:34.9"],[12500,"175.0","00:47.4"],[12500,"300.0","00:59.9"],[120000,"300.0","02:59.9"]]){
+   await p.clock.runFor(delta);
+   assert.equal(await read("weightDisplay"),weight+" g");
+   assert.equal(await read("clock"),time);
+ }
+ await p.evaluate(()=>clearInterval(window.pours));
+ await p.clock.runFor(1600);
+ assert.equal(await read("weightDisplay"),"—");
+ assert.equal(await read("clock"),"03:01.5");
+ await emit(9500);
+ assert.equal(await read("weightDisplay"),"300.0 g");
+ await p.evaluate(()=>document.querySelector("#toggleClock").click());
+ await p.clock.runFor(400);
+ assert.equal(await read("clock"),"03:01.5");
+ assert.deepEqual(errors,[]);
+ console.log(width,"1800 synthetic notifications, 2 pours, timeout and recovery OK");
+ await p.close();
  }
  }finally{await b.close()}
 })()
