@@ -114,10 +114,10 @@ function showLive() {
   for (const button of controls) button.disabled = baseline == null || latest == null || latest <= baseline;
 }
 
-export function precisionReading(gross, offset) {
+export function precisionReading(gross, offset, temporary = false) {
   received = performance.now();
   latest = offset == null ? gross : null;
-  if (latest == null) baseline = null;
+  if (latest == null && !temporary) baseline = null;
   showLive();
 }
 

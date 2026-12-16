@@ -1,4 +1,4 @@
-import { precisionReading } from "./precision.js?v=13";
+import { precisionReading } from "./precision.js?v=15";
 import { capture } from "./capture.js?v=6";
 import {
   SERVICE_UUID,
@@ -57,7 +57,22 @@ function showWeight(empty = "—") {
   document.querySelector("#tareStatus").textContent = offset === null ? "容器込みで" + MAX_TENTHS / 10 + " gまで" :
     "風袋 " + (offset / 10).toFixed(1) + " g · 正味上限 " + ((MAX_TENTHS - offset) / 10).toFixed(1) + " g";
 }
+let lastValid = -Infinity;
+let holdTimer;
+function endHold() {
+  clearTimeout(holdTimer);
+  holdTimer = undefined;
+}
+function rejectWeight() {
+  endHold();
+  lastValid = -Infinity;
+  flow(0, null);
+  rateDisplay.textContent = "—";
+  showWeight("判定範囲外");
+}
 function clearReading() {
+  endHold();
+  lastValid = -Infinity;
   clearTimeout(expiry);
   gross = null;
   rateDisplay.textContent = "—";
@@ -310,8 +325,26 @@ function handleNotification(event) {
   const dataView = event.target.value;
   const bytes = dataViewToBytes(dataView);
   const grams = referenceGrams(bytes);
+  const timestamp = performance.now();
   gross = grams === null ? null : Math.round(grams * 10);
-  showWeight("判定範囲外");
+  if (gross === null) {
+    document.querySelector("#lastRejected").textContent = "判定不能 #" + (logs.length + 1) + " " + bytesToHex(bytes);
+    firstRise = null;
+    // 最後の有効値から最大300msだけ表示を維持。無効通知では期限を延長しない。
+    const remaining = lastValid + 300 - timestamp;
+    if (remaining > 0) {
+      tare.disabled = untare.disabled = autoPour.disabled = true;
+      precisionReading(null, offset, true);
+      holdTimer ??= setTimeout(rejectWeight, remaining);
+    } else rejectWeight();
+  } else {
+    endHold();
+    lastValid = timestamp;
+    showWeight();
+    detectPour(timestamp);
+    const rate = flow(timestamp, grams);
+    rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";
+  }
   if (online && waitingForData) {
     waitingForData = false;
     retry.hidden = true;
@@ -320,10 +353,7 @@ function handleNotification(event) {
   }
   watchNotifications();
   const now = new Date();
-  const timestamp = performance.now();
-  detectPour(timestamp);
-  const rate = flow(timestamp, grams);
-  rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";
+
   const label = pendingLabel?.row && timestamp < pendingLabel.next ? null : pendingLabel;
   const entry = {
     sequence: logs.length + 1,

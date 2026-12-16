@@ -32,6 +32,17 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await emit(6500);
  await click("autoPour");
  await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+500)));
+ await emit(6500);
+ await p.clock.runFor(100);
+ await emit(11000);
+ assert.equal(await read("weightDisplay"),"0.0 g");
+ assert.equal(await p.isDisabled("#tare"),true);
+ assert.match(await read("lastRejected"),/2A F8/);
+ await p.clock.runFor(100);
+ await emit(6500);
+ await p.clock.runFor(150);
+ assert.equal(await read("weightDisplay"),"0.0 g");
+ assert.equal(await read("autoPour"),"自動開始を取り消す");
  await p.evaluate(()=>{
    let i=0;
    window.pours=setInterval(()=>{
@@ -54,6 +65,16 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.evaluate(()=>document.querySelector("#toggleClock").click());
  await p.clock.runFor(400);
  assert.equal(await read("clock"),"03:01.5");
+ await emit(9500);
+ for(let j=0;j<2;j++){
+   await p.clock.runFor(100);
+   await emit(11000);
+   assert.equal(await read("weightDisplay"),"300.0 g");
+ }
+ await p.clock.runFor(101);
+ assert.equal(await read("weightDisplay"),"判定範囲外");
+ await emit(9501);
+ assert.equal(await read("weightDisplay"),"300.1 g");
  assert.deepEqual(errors,[]);
  console.log(width,"1800 synthetic notifications, 2 pours, timeout and recovery OK");
  await p.close();
