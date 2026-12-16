@@ -9,7 +9,7 @@ import {
   formatElapsed,
   referenceGrams,
   createFlowMeter,
-} from "./ble-utils.js?v=7";
+} from "./ble-utils.js?v=8";
 
 const flow = createFlowMeter();
 const rateDisplay = document.querySelector("#rateDisplay");

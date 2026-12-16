@@ -16,6 +16,15 @@ test("注湯中の補助バイトが変化しても重量を表示し、未対�
   assert.equal(referenceGrams(frame), null);
 });
 
+test("既知の前置データ付きでも重量を読み、未知の形式は除外する", () => {
+  const bytes = [165,90,1,5,0,2,1,39,0,0,165,90,1,1,0,9,0,0,4,0,0,0,0,0,0,0,0];
+  assert.equal(referenceGrams(bytes), 102.4);
+  assert.equal(bytes.length, 27);
+  assert.equal(referenceGrams(bytes.slice(0,26)), null);
+  bytes[3] = 6;
+  assert.equal(referenceGrams(bytes), null);
+});
+
 test("DataViewの範囲だけをバイト配列へ変換する", () => {
   const buffer = Uint8Array.from([99, 2, 1, 255, 88]).buffer;
   assert.deepEqual(dataViewToBytes(new DataView(buffer, 1, 3)), [2, 1, 255]);

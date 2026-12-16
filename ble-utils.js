@@ -4,6 +4,11 @@ export const SECONDARY_UUID = "0000fff2-0000-1000-8000-00805f9b34fb";
 
 // 注湯中に変化した11・12バイト目は重量計算に使わない。
 export function referenceGrams(bytes) {
+  // 実測で確認した10バイトの前置データに限り、後続の重量通知を読む。
+  const leading = [0xa5, 0x5a, 1, 5, 0, 2, 1, 0x27, 0, 0];
+  if (bytes.length === 27 && leading.every((value, i) => bytes[i] === value)) {
+    bytes = bytes.slice(10);
+  }
   const prefix = [0xa5, 0x5a, 1, 1, 0, 9, 0, 0];
   if (bytes.length !== 17 || prefix.some((value, i) => bytes[i] !== value)) return null;
   if (bytes.slice(12).some(value => value !== 0)) return null;
