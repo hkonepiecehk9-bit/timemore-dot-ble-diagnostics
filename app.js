@@ -6,7 +6,10 @@ import {
   bytesToDecimal,
   logsToCsv,
   formatElapsed,
-} from "./ble-utils.js";
+  staticGrams,
+} from "./ble-utils.js?v=4";
+
+const weightDisplay = document.querySelector("#weightDisplay");
 
 const elements = {
   connectButton: document.querySelector("#connectButton"),
@@ -166,6 +169,8 @@ function cleanConnectionReferences() {
 function handleNotification(event) {
   const dataView = event.target.value;
   const bytes = dataViewToBytes(dataView);
+  const grams = staticGrams(bytes);
+  weightDisplay.textContent = grams == null ? "判定範囲外" : grams.toFixed(1) + " g";
   const now = new Date();
   const timestamp = performance.now();
   const label = pendingLabel?.row && timestamp < pendingLabel.next ? null : pendingLabel;
@@ -334,6 +339,7 @@ document.querySelector("#copyCsv").onclick = async () => {
 function clearLogs() {
   if (!window.confirm(`${logs.length}件の通信ログをこの画面から消去しますか？ CSV出力前のログは復元できません。`)) return;
   logs = [];
+  weightDisplay.textContent = "—";
   for (const row of measurements) {
     row.count = 0;
     row.next = 0;
@@ -366,6 +372,7 @@ function updateLogControls() {
 }
 
 function setConnectionState(state) {
+  if (state !== "connected") weightDisplay.textContent = "—";
   const connected = state === "connected";
   online = connected;
   refreshSheet();

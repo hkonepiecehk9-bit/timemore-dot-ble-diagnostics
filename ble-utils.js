@@ -2,6 +2,15 @@ export const SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
 export const NOTIFY_UUID = "0000fff1-0000-1000-8000-00805f9b34fb";
 export const SECONDARY_UUID = "0000fff2-0000-1000-8000-00805f9b34fb";
 
+// 既知重量と照合した静止時の形式だけを対象にする。
+export function staticGrams(bytes) {
+  const prefix = [0xa5, 0x5a, 1, 1, 0, 9, 0, 0];
+  if (bytes.length !== 17 || prefix.some((value, i) => bytes[i] !== value)) return null;
+  if (bytes.slice(10).some(value => value !== 0)) return null;
+  const tenths = bytes[8] * 256 + bytes[9];
+  return tenths <= 1900 ? tenths / 10 : null;
+}
+
 export function dataViewToBytes(dataView) {
   return Array.from(new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength));
 }
