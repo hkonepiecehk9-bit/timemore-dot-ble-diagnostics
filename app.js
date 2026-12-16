@@ -1,3 +1,4 @@
+import { capture } from "./capture.js?v=6";
 import {
   SERVICE_UUID,
   NOTIFY_UUID,
@@ -188,6 +189,7 @@ function handleNotification(event) {
   };
 
   logs.push(entry);
+  capture.receive(timestamp, entry.hex);
   renderLatest(entry, now);
   appendLogRow(entry);
   updateLogControls();
@@ -375,6 +377,7 @@ function setConnectionState(state) {
   if (state !== "connected") weightDisplay.textContent = "—";
   const connected = state === "connected";
   online = connected;
+  capture.connection(connected);
   refreshSheet();
   elements.connectButton.disabled = !hasWebBluetooth || state === "connecting" || connected;
   elements.disconnectButton.disabled = !connected;
