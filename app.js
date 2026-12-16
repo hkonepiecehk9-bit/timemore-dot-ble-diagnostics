@@ -35,6 +35,64 @@ let notifyCharacteristic = null;
 let captureStartedAt = null;
 let pendingLabel = null;
 let logs = [];
+const sheetStatus = document.querySelector("#sheetStatus");
+const sheetExport = document.querySelector("#sheetExport");
+sheetExport.addEventListener("click", exportCsv);
+const conditions = [
+  ["ZERO1", "無負荷・開始"], ["A", "1円 × 1"], ["B", "10円 × 1"],
+  ["C", "100円 × 1"], ["D", "10円 × 2"], ["E", "10円 × 5"],
+  ["F", "10円 × 6"], ["G", "10円 × 10"], ["H", "500円 × 3"],
+  ["I", "マグカップ"], ["ZERO2", "無負荷・終了"],
+];
+let online = false;
+const measurements = conditions.map(([note, name]) => {
+  const tr = document.querySelector("#measureRows").insertRow();
+  const title = tr.insertCell();
+  const code = document.createElement("small");
+  code.textContent = note;
+  title.append(code, name);
+  const input = document.createElement("input");
+  Object.assign(input, { type: "number", inputMode: "decimal", min: "0", max: "1200", step: "0.1", required: true });
+  input.setAttribute("aria-label", name + "の実測値（g）");
+  if (note.startsWith("ZERO")) {
+    input.value = "0.0";
+    input.readOnly = true;
+  }
+  tr.insertCell().append(input);
+  const button = document.createElement("button");
+  button.className = "button button-primary";
+  tr.insertCell().append(button);
+  const row = { tr, input, button, note, name, count: 0 };
+  button.onclick = () => {
+    if (pendingLabel?.row === row) {
+      clearPendingLabel("測定を中断しました。");
+      return;
+    }
+    if (!online || pendingLabel || !input.reportValidity()) return;
+    pendingLabel = { row, note, weight: input.valueAsNumber, next: row.next ?? 0 };
+    refreshSheet();
+  };
+  return row;
+});
+
+function refreshSheet() {
+  const active = pendingLabel?.row;
+  for (const row of measurements) {
+    const done = row.count === 3;
+    row.tr.classList.toggle("done", done);
+    row.input.disabled = row.count > 0 || active === row;
+    row.button.disabled = !online || done || Boolean(pendingLabel && active !== row);
+    if (active === row) row.button.textContent = "中止 " + row.count + "/3";
+    else if (done) row.button.textContent = "✓ 完了";
+    else row.button.textContent = row.count ? "再開 " + row.count + "/3" : "記録";
+  }
+  document.querySelector("#completed").textContent = measurements.filter(r => r.count === 3).length + " / 11 完了";
+  elements.armLabelButton.disabled = Boolean(active);
+  if (active) sheetStatus.textContent = active.name + " 記録中 " + active.count + "/3（約1秒間隔）";
+  else if (!online) sheetStatus.textContent = "接続後に記録できます。";
+  else sheetStatus.textContent = pendingLabel ? "手動記録の通知待ち" : "記録できます";
+}
+refreshSheet();
 
 const hasWebBluetooth = "bluetooth" in navigator;
 elements.bluetoothSupport.textContent = hasWebBluetooth ? "利用可能" : "利用不可";
@@ -46,7 +104,7 @@ if (!hasWebBluetooth) {
 elements.connectButton.addEventListener("click", connect);
 elements.disconnectButton.addEventListener("click", disconnect);
 elements.armLabelButton.addEventListener("click", armKnownWeight);
-elements.cancelLabelButton.addEventListener("click", clearPendingLabel);
+elements.cancelLabelButton.addEventListener("click", () => clearPendingLabel());
 elements.exportButton.addEventListener("click", exportCsv);
 elements.clearButton.addEventListener("click", clearLogs);
 
@@ -97,6 +155,10 @@ function handleDisconnected() {
 }
 
 function cleanConnectionReferences() {
+  notifyCharacteristic?.removeEventListener("characteristicvaluechanged", handleNotification);
+  bluetoothDevice?.removeEventListener("gattserverdisconnected", handleDisconnected);
+  if (bluetoothDevice?.gatt?.connected) bluetoothDevice.gatt.disconnect();
+  if (pendingLabel) clearPendingLabel("切断のため記録を中断しました。");
   notifyCharacteristic = null;
   captureStartedAt = null;
 }
@@ -105,7 +167,8 @@ function handleNotification(event) {
   const dataView = event.target.value;
   const bytes = dataViewToBytes(dataView);
   const now = new Date();
-  const label = pendingLabel;
+  const timestamp = performance.now();
+  const label = pendingLabel?.row && timestamp < pendingLabel.next ? null : pendingLabel;
   const entry = {
     sequence: logs.length + 1,
     receivedAtIso: now.toISOString(),
@@ -123,13 +186,21 @@ function handleNotification(event) {
   renderLatest(entry, now);
   appendLogRow(entry);
   updateLogControls();
+  if (label?.row) {
+    label.next = timestamp + 1000;
+    label.row.next = label.next;
+    label.row.count++;
+    if (label.row.count === 3) pendingLabel = null;
+    refreshSheet();
+    return;
+  }
   if (label) clearPendingLabel(`記録 #${entry.sequence} に ${label.weight.toFixed(1)} g を紐づけました。`);
 }
 
 function renderLatest(entry, receivedAt) {
   elements.latestHex.textContent = entry.hex || "空の通知";
   elements.latestDecimal.textContent = entry.decimalBytes || "空の通知";
-  elements.latestTime.textContent = receivedAt.toLocaleTimeString("ja-JP", { hour12: false, fractionalSecondDigits: 3 });
+  elements.latestTime.textContent = receivedAt.toTimeString().slice(0, 8) + "." + String(receivedAt.getMilliseconds()).padStart(3, "0");
   elements.latestLength.textContent = `${entry.byteLength} bytes`;
   elements.packetCount.textContent = `${logs.length} packets`;
 }
@@ -157,6 +228,7 @@ function appendLogRow(entry) {
     row.append(cell);
   });
   elements.logBody.prepend(row);
+  if (elements.logBody.rows.length > 100) elements.logBody.deleteRow(-1);
 }
 
 function armKnownWeight() {
@@ -169,6 +241,7 @@ function armKnownWeight() {
   }
 
   pendingLabel = { weight, note: elements.measurementNote.value.trim() };
+  refreshSheet();
   elements.labelStatus.textContent = `次の通知に ${weight.toFixed(1)} g を記録します。`;
   elements.labelStatus.classList.remove("error", "muted");
   elements.cancelLabelButton.disabled = false;
@@ -177,6 +250,7 @@ function armKnownWeight() {
 
 function clearPendingLabel(message = "ラベルの予約を解除しました。") {
   pendingLabel = null;
+  refreshSheet();
   elements.labelStatus.textContent = message;
   elements.labelStatus.classList.remove("error");
   elements.labelStatus.classList.add("muted");
@@ -195,12 +269,18 @@ function exportCsv() {
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 function clearLogs() {
   if (!window.confirm(`${logs.length}件の通信ログをこの画面から消去しますか？ CSV出力前のログは復元できません。`)) return;
   logs = [];
+  for (const row of measurements) {
+    row.count = 0;
+    row.next = 0;
+    if (!row.input.readOnly) row.input.value = "";
+  }
+  clearPendingLabel();
   elements.logBody.replaceChildren();
   const row = document.createElement("tr");
   row.id = "emptyRow";
@@ -222,11 +302,14 @@ function clearLogs() {
 function updateLogControls() {
   const hasLogs = logs.length > 0;
   elements.exportButton.disabled = !hasLogs;
+  sheetExport.disabled = !hasLogs;
   elements.clearButton.disabled = !hasLogs;
 }
 
 function setConnectionState(state) {
   const connected = state === "connected";
+  online = connected;
+  refreshSheet();
   elements.connectButton.disabled = !hasWebBluetooth || state === "connecting" || connected;
   elements.disconnectButton.disabled = !connected;
   elements.connectionBadge.className = `badge badge-${state === "connected" ? "online" : state === "connecting" ? "connecting" : "offline"}`;

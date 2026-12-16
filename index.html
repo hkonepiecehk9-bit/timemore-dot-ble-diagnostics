@@ -9,7 +9,7 @@
       content="TIMEMORE Black Mirror DotのBLE通知を記録し、既知重量と照合する通信診断ツール"
     />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=2" />
     <title>Dot BLE診断</title>
   </head>
   <body>
@@ -63,6 +63,20 @@
         </details>
       </section>
 
+      <section class="card sheet" aria-labelledby="sheetTitle">
+        <div class="section-heading">
+          <h2 id="sheetTitle">測定チェックリスト</h2>
+          <strong id="completed">0 / 11 完了</strong>
+        </div>
+        <p class="supporting">別の秤で量ったものをDotに載せ、5秒待ってから実測値を入力し「記録」を押してください。3件の記録が終わるまで荷重を保ちます。</p>
+        <p id="sheetStatus" role="status">接続後に記録できます。</p>
+        <table class="measurements">
+          <thead><tr><th>対象</th><th>実測値 (g)</th><th>記録状況</th></tr></thead>
+          <tbody id="measureRows"></tbody>
+        </table>
+        <p class="supporting">再読み込みでログが消えます。終了時はCSV出力してください。</p>
+        <button id="sheetExport" class="button button-secondary" disabled>CSV出力</button>
+      </section>
       <section class="card" aria-labelledby="labelTitle">
         <div class="section-heading">
           <div>
@@ -101,6 +115,7 @@
             <button id="clearButton" class="button button-danger" type="button" disabled>消去</button>
           </div>
         </div>
+        <p class="supporting">画面には最新100件、CSVには全件を出力します。</p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -130,9 +145,9 @@
     </main>
 
     <footer>
-      <p>Phase 1 通信診断版 <span id="appVersion">v0.1.0</span></p>
+      <p>Phase 1 通信診断版 <span id="appVersion">v0.2.0</span></p>
     </footer>
 
-    <script type="module" src="app.js"></script>
+    <script type="module" src="app.js?v=2"></script>
   </body>
 </html>

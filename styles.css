@@ -15,6 +15,18 @@
 }
 
 * { box-sizing: border-box; }
+main { grid-template-columns: minmax(0, 1fr); }
+.sheet.card { padding: 16px 12px; }
+.sheet strong, #sheetStatus { color: var(--success); font-size: .85rem; }
+.measurements { min-width: 0; table-layout: fixed; margin-bottom: 14px; }
+.measurements :is(th,td) { padding: 6px 3px; vertical-align: middle; }
+.measurements :is(th,td):first-child { width: 40%; }
+.measurements td:first-child { font-size: .86rem; font-weight: 650; }
+.measurements small { display: block; color: var(--muted); }
+.measurements input { font-size: 16px; padding: 6px; }
+.measurements button { padding: 5px 1px; width: 100%; font-size: .8rem; }
+.measurements .done { background: #e6f5ea; }
+.measurements .done button { opacity: 1; background: var(--success); }
 
 html { background: var(--cream); }
 
