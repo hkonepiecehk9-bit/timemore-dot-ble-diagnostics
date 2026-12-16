@@ -145,9 +145,22 @@
     </main>
 
     <footer>
-      <p>Phase 1 通信診断版 <span id="appVersion">v0.2.0</span></p>
+      <p>Phase 1 通信診断版 <span id="appVersion">v0.2.1</span></p>
     </footer>
 
-    <script type="module" src="app.js?v=2"></script>
+    <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
+      <form method="dialog"><button class="button button-secondary" style="float:right">閉じる</button></form>
+      <h2>CSVを保存</h2>
+      <p id="csvCount"></p>
+      <div class="button-row">
+        <button class="button button-primary" id="shareCsv">共有して保存</button>
+        <a class="button button-secondary" id="downloadCsv" target="_blank" rel="noopener">ダウンロード</a>
+      </div>
+      <p id="csvMessage" role="status">共有先で「ファイルに保存」を選択。保存できない場合は下のCSVをコピーしてください。</p>
+      <label>出力範囲<select id="csvScope" style="font-size:16px;padding:10px"><option value="all">全通知</option><option value="marked">既知重量付きのみ</option></select></label>
+      <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
+      <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
+    </dialog>
+    <script type="module" src="app.js?v=3"></script>
   </body>
 </html>

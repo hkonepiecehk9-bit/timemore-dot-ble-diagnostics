@@ -258,19 +258,78 @@ function clearPendingLabel(message = "ラベルの予約を解除しました。
   elements.armLabelButton.textContent = "次の通知に記録";
 }
 
+const panel = document.querySelector("#csvPanel");
+const scope = document.querySelector("#csvScope");
+const csvText = document.querySelector("#csvText");
+const message = document.querySelector("#csvMessage");
+const share = document.querySelector("#shareCsv");
+const anchor = document.querySelector("#downloadCsv");
+const hint = message.textContent;
+let snapshot = [];
+let file;
+
 function exportCsv() {
-  if (logs.length === 0) return;
-  const blob = new Blob([logsToCsv(logs)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  const stamp = new Date().toISOString().replaceAll(":", "-").replace(/\.\d{3}Z$/, "Z");
-  anchor.href = url;
-  anchor.download = `timemore-dot-ble-${stamp}.csv`;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (!logs.length) return;
+  snapshot = logs.slice();
+  scope.value = "all";
+  panel.showModal();
+  prepareCsv();
 }
+
+function releaseCsv() {
+  if (anchor.hasAttribute("href")) URL.revokeObjectURL(anchor.href);
+  anchor.removeAttribute("href");
+  file = null;
+  csvText.value = "";
+}
+
+panel.onclose = () => {
+  snapshot = [];
+  releaseCsv();
+};
+scope.onchange = prepareCsv;
+
+function prepareCsv() {
+  releaseCsv();
+  const rows = scope.value === "all" ? snapshot : snapshot.filter(entry => entry.knownWeightG != null);
+  document.querySelector("#csvCount").textContent = "出力時点の " + rows.length + " 件";
+  message.textContent = rows.length ? hint : "既知重量付きの記録がありません。";
+  share.hidden = true;
+  anchor.hidden = !rows.length;
+  document.querySelector("#copyCsv").disabled = !rows.length;
+  if (!rows.length) return;
+  const csv = logsToCsv(rows);
+  csvText.value = csv;
+  const stamp = new Date().toISOString().replaceAll(":", "-").replace(/\.\d{3}Z$/, "Z");
+  anchor.download = `timemore-dot-ble-${scope.value}-${stamp}.csv`;
+  try {
+    file = new File([csv], anchor.download, { type: "text/csv" });
+    share.hidden = !(navigator.share && navigator.canShare?.({files: [file]}));
+    anchor.href = URL.createObjectURL(file);
+  } catch {
+    anchor.hidden = true;
+    message.textContent = "下のCSV本文をコピーして保存してください。";
+  }
+}
+
+share.onclick = async () => {
+  try {
+    await navigator.share({ files: [file] });
+    message.textContent = "保存先でファイルをご確認ください。";
+  } catch {
+    message.textContent = "共有が完了しませんでした。CSVをコピーできます。";
+  }
+};
+document.querySelector("#copyCsv").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(csvText.value);
+    message.textContent = "コピーしました。メモやチャットに貼り付けてください。";
+  } catch {
+    csvText.focus();
+    csvText.select();
+    message.textContent = "本文を長押しし「すべてを選択」→「コピー」を選んでください。";
+  }
+};
 
 function clearLogs() {
   if (!window.confirm(`${logs.length}件の通信ログをこの画面から消去しますか？ CSV出力前のログは復元できません。`)) return;
