@@ -94,6 +94,21 @@
         </details>
       </section>
 
+      <section class="card sheet" aria-labelledby="precisionTitle">
+        <div class="section-heading"><h2 id="precisionTitle">精度検証 P〜V</h2><strong id="progressPV"></strong></div>
+        <p class="supporting">各条件で同じ物を3台に順番に載せてください。毎回すべての秤から降ろし、ゼロを確認して載せ直します。単位はgです。</p>
+        <label>測定条件（目安）<select id="conditionPV" style="padding:10px;font-size:16px"></select></label>
+        <p id="livePV" class="status-message"></p>
+        <div id="trialsPV"></div>
+        <p class="supporting">差は各秤の値 − ITX-220。相対差はITX-220の値に対する割合です。</p>
+        <p id="storagePV" role="status"></p>
+        <div class="button-row">
+          <button class="button button-primary" id="copyPV">精度検証CSVをコピー</button>
+          <button class="button button-secondary" id="nextPV">次の条件へ</button>
+        </div>
+        <p id="feedbackPV" role="status"></p>
+        <textarea hidden readonly id="csvPV" aria-label="精度検証CSV" rows="5" style="width:100%;font-size:16px"></textarea>
+      </section>
       <section class="card sheet" aria-labelledby="sheetTitle">
         <div class="section-heading">
           <h2 id="sheetTitle">測定チェックリスト</h2>
@@ -183,7 +198,7 @@
     </main>
 
     <footer>
-      <p>抽出検証版 <span id="appVersion">v0.7.0</span></p>
+      <p>抽出検証版 <span id="appVersion">v0.8.0</span></p>
     </footer>
 
     <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
@@ -199,6 +214,6 @@
       <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
       <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
     </dialog>
-    <script type="module" src="app.js?v=11"></script>
+    <script type="module" src="app.js?v=12"></script>
   </body>
 </html>

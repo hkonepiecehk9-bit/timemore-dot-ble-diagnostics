@@ -1,3 +1,4 @@
+import { precisionReading } from "./precision.js?v=12";
 import { capture } from "./capture.js?v=6";
 import {
   SERVICE_UUID,
@@ -23,6 +24,7 @@ let offset = null;
 let expiry;
 
 function showWeight(empty = "—") {
+  precisionReading(gross, offset);
   tare.disabled = gross === null;
   untare.disabled = offset === null;
   document.querySelector("#weightLabel").textContent = offset === null ? "総重量" : "風袋引き後の重量";
