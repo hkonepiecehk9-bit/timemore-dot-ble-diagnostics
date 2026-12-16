@@ -188,3 +188,26 @@ footer { padding: 22px 2px calc(24px + env(safe-area-inset-bottom)); color: var(
   .badge-online { animation: connected 420ms ease-out; }
   @keyframes connected { from { transform: scale(0.88); opacity: 0.5; } }
 }
+
+.hero-card { padding: 12px 16px; }
+.hero-card details { float:right; margin: 2px 0 0 8px; }
+.hero-card details[open] { float:none; }
+.brew { padding: 16px; }
+.brew h2 { font-size: .94rem; color:var(--muted); margin:0; }
+#clock, #weightDisplay { display:block; font: 650 clamp(2rem,11vw,3.6rem)/1.25 ui-monospace,monospace; margin-bottom:8px; }
+#weightDisplay { color:var(--coffee); letter-spacing:-.04em; }
+.brew .button-row button { flex:1 auto; padding-inline:8px; }
+#autoPour { width:100%; margin-top:10px; background:var(--success); color:white; }
+.brew p { margin:6px 0; }
+@media(min-width:700px) {
+  .brew { display:grid; grid-template-columns:1fr 1fr; column-gap:24px; }
+  .brew hr { display:none; }
+  .brew > :nth-child(-n+3) { grid-column:1; }
+  #weightLabel { grid-area:1/2; }
+  #weightDisplay { grid-area:2/2; }
+  #weightDisplay + p { grid-area:4/2; }
+  #weightDisplay + p + div { grid-area:3/2; }
+  #tareStatus { grid-area:5/2; }
+  #autoPour { grid-area:4/1; }
+  #pourHint { grid-area:5/1; }
+}

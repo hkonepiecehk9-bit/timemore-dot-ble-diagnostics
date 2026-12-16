@@ -22,8 +22,33 @@ const untare = document.querySelector("#untare");
 let gross = null;
 let offset = null;
 let expiry;
+const autoPour = document.querySelector("#autoPour");
+const pourHint = document.querySelector("#pourHint");
+let armed = false;
+let firstRise = null;
+function setWaiting(wait, message) {
+  armed = wait;
+  firstRise = null;
+  autoPour.textContent = wait ? "自動開始を取り消す" : "0 g にして注湯を待つ";
+  pourHint.textContent = message;
+  autoPour.disabled = gross == null || started !== null || accumulated > 0;
+}
+autoPour.onclick = () => {
+  if (armed) return setWaiting(false, "待機を解除しました。風袋は維持します。");
+  if (gross == null || started !== null || accumulated > 0) return;
+  tare.click();
+  setWaiting(true, "注湯待ち · 0.5 g以上の増加が続くと開始します。");
+};
+function detectPour(now) {
+  if (!armed) return;
+  if (gross - offset < 5) { firstRise = null; return; }
+  if (firstRise === null) firstRise = now;
+  if (now - firstRise >= 150) startClock(firstRise);
+}
 
 function showWeight(empty = "—") {
+  if (armed && gross == null) setWaiting(false, "受信値を確認できないため待機を解除しました。");
+  autoPour.disabled = gross == null || started !== null || accumulated > 0;
   precisionReading(gross, offset);
   tare.disabled = gross === null;
   untare.disabled = offset === null;
@@ -41,10 +66,14 @@ function clearReading() {
 }
 tare.onclick = () => {
   if (gross === null) return;
+  if (armed) setWaiting(false, "待機を解除しました。");
+  flow(0,null);
+  rateDisplay.textContent = "—";
   offset = gross;
   showWeight();
 };
 untare.onclick = () => {
+  if (armed) setWaiting(false, "待機を解除しました。");
   offset = null;
   showWeight();
 };
@@ -61,15 +90,21 @@ function paintClock() {
   const two = value => String(value).padStart(2, "0");
   clock.textContent = two(Math.floor(ticks / 600)) + ":" + two(Math.floor(ticks / 10) % 60) + "." + ticks % 10;
 }
-toggleClock.onclick = () => {
-  if (started === null) {
-    started = performance.now();
+function startClock(time) {
+    started = time;
+    setWaiting(false, "計測中 · 注湯を止めてもタイマーは続きます。");
+    paintClock();
     ticker = setInterval(paintClock, 100);
     toggleClock.textContent = "一時停止";
     resetClock.disabled = true;
+}
+toggleClock.onclick = () => {
+  if (started === null) {
+    startClock(performance.now());
   } else {
     accumulated += performance.now() - started;
     started = null;
+    setWaiting(false, "一時停止中 · 次の抽出はリセットしてください。");
     clearInterval(ticker);
     paintClock();
     toggleClock.textContent = "再開";
@@ -78,6 +113,7 @@ toggleClock.onclick = () => {
 };
 resetClock.onclick = () => {
   accumulated = 0;
+  setWaiting(false, "器具と粉を載せてから、注湯待ちにできます。");
   paintClock();
   toggleClock.textContent = "開始";
   resetClock.disabled = true;
@@ -285,6 +321,7 @@ function handleNotification(event) {
   watchNotifications();
   const now = new Date();
   const timestamp = performance.now();
+  detectPour(timestamp);
   const rate = flow(timestamp, grams);
   rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";
   const label = pendingLabel?.row && timestamp < pendingLabel.next ? null : pendingLabel;
