@@ -15,6 +15,70 @@ const flow = createFlowMeter();
 const rateDisplay = document.querySelector("#rateDisplay");
 
 const weightDisplay = document.querySelector("#weightDisplay");
+const tare = document.querySelector("#tare");
+const untare = document.querySelector("#untare");
+let gross = null;
+let offset = null;
+let expiry;
+
+function showWeight(empty = "—") {
+  tare.disabled = gross === null;
+  untare.disabled = offset === null;
+  document.querySelector("#weightLabel").textContent = offset === null ? "総重量" : "風袋引き後の重量";
+  weightDisplay.textContent = gross === null ? empty : ((gross - (offset ?? 0)) / 10).toFixed(1) + " g";
+  document.querySelector("#tareStatus").textContent = offset === null ? "容器込みで190 gまで" :
+    "風袋 " + (offset / 10).toFixed(1) + " g · 正味上限 " + ((1900 - offset) / 10).toFixed(1) + " g";
+}
+function clearReading() {
+  clearTimeout(expiry);
+  gross = null;
+  rateDisplay.textContent = "—";
+  flow(0, null);
+  showWeight();
+}
+tare.onclick = () => {
+  if (gross === null) return;
+  offset = gross;
+  showWeight();
+};
+untare.onclick = () => {
+  offset = null;
+  showWeight();
+};
+
+const clock = document.querySelector("#clock");
+const toggleClock = document.querySelector("#toggleClock");
+const resetClock = document.querySelector("#resetClock");
+let accumulated = 0;
+let started = null;
+let ticker;
+function paintClock() {
+  const elapsed = accumulated + (started === null ? 0 : performance.now() - started);
+  const ticks = Math.floor(elapsed / 100);
+  const two = value => String(value).padStart(2, "0");
+  clock.textContent = two(Math.floor(ticks / 600)) + ":" + two(Math.floor(ticks / 10) % 60) + "." + ticks % 10;
+}
+toggleClock.onclick = () => {
+  if (started === null) {
+    started = performance.now();
+    ticker = setInterval(paintClock, 100);
+    toggleClock.textContent = "一時停止";
+    resetClock.disabled = true;
+  } else {
+    accumulated += performance.now() - started;
+    started = null;
+    clearInterval(ticker);
+    paintClock();
+    toggleClock.textContent = "再開";
+    resetClock.disabled = false;
+  }
+};
+resetClock.onclick = () => {
+  accumulated = 0;
+  paintClock();
+  toggleClock.textContent = "開始";
+  resetClock.disabled = true;
+};
 
 const elements = {
   connectButton: document.querySelector("#connectButton"),
@@ -175,11 +239,14 @@ function handleNotification(event) {
   const dataView = event.target.value;
   const bytes = dataViewToBytes(dataView);
   const grams = referenceGrams(bytes);
-  weightDisplay.textContent = grams == null ? "判定範囲外" : grams.toFixed(1) + " g";
+  gross = grams === null ? null : Math.round(grams * 10);
+  showWeight("判定範囲外");
+  clearTimeout(expiry);
+  expiry = setTimeout(clearReading, 1500);
   const now = new Date();
   const timestamp = performance.now();
   const rate = flow(timestamp, grams);
-  rateDisplay.textContent = rate == null ? "—" : rate.toFixed(1) + " g/s";
+  rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";
   const label = pendingLabel?.row && timestamp < pendingLabel.next ? null : pendingLabel;
   const entry = {
     sequence: logs.length + 1,
@@ -347,7 +414,7 @@ document.querySelector("#copyCsv").onclick = async () => {
 function clearLogs() {
   if (!window.confirm(`${logs.length}件の通信ログをこの画面から消去しますか？ CSV出力前のログは復元できません。`)) return;
   logs = [];
-  weightDisplay.textContent = "—";
+  clearReading();
   for (const row of measurements) {
     row.count = 0;
     row.next = 0;
@@ -380,9 +447,10 @@ function updateLogControls() {
 }
 
 function setConnectionState(state) {
-  flow(0, null);
-  rateDisplay.textContent = "—";
-  if (state !== "connected") weightDisplay.textContent = "—";
+  if (state !== "connected") {
+    offset = null;
+    clearReading();
+  }
   const connected = state === "connected";
   online = connected;
   capture.connection(connected);

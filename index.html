@@ -45,6 +45,23 @@
       </section>
 
       <section class="card">
+        <h2>抽出タイマー</h2>
+        <div id="clock" role="timer" style="font:600 2.6rem monospace;margin-bottom:12px">00:00.0</div>
+        <div class="button-row">
+          <button class="button button-primary" id="toggleClock">開始</button>
+          <button class="button button-secondary" id="resetClock" disabled>リセット</button>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+        <h2 id="weightLabel">総重量</h2>
+        <strong id="weightDisplay" style="font-size:2.2rem;font-variant-numeric:tabular-nums">—</strong>
+        <p>平均流速（直近約1秒） <strong id="rateDisplay">—</strong></p>
+        <div class="button-row">
+          <button id="tare" class="button button-primary" disabled>風袋引き（0 g）</button>
+          <button id="untare" class="button button-secondary" disabled>解除</button>
+        </div>
+        <p class="status-message" id="tareStatus">容器込みで190 gまで</p>
+      </section>
+      <section class="card">
         <h2>注湯の通信記録</h2>
         <p class="supporting">注ぐ少し前に開始し、注ぎ終えて約5秒後に終了します。最新の1回をこのブラウザに自動保存します。</p>
         <div class="button-row">
@@ -65,9 +82,6 @@
           </div>
           <span id="packetCount" class="counter">0 packets</span>
         </div>
-        <p>参考重量（0〜190 g）</p>
-        <strong id="weightDisplay" style="font-size:2.2rem;font-variant-numeric:tabular-nums">—</strong>
-        <p>平均流速（直近約1秒） <strong id="rateDisplay">—</strong></p>
         <output id="latestHex" class="hex-display" aria-label="最新の16進データ">通知待ち</output>
         <div class="packet-meta">
           <span>受信時刻: <strong id="latestTime">—</strong></span>
@@ -161,7 +175,7 @@
     </main>
 
     <footer>
-      <p>流速検証版 <span id="appVersion">v0.5.1</span></p>
+      <p>抽出検証版 <span id="appVersion">v0.6.0</span></p>
     </footer>
 
     <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
@@ -177,6 +191,6 @@
       <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
       <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
     </dialog>
-    <script type="module" src="app.js?v=8"></script>
+    <script type="module" src="app.js?v=9"></script>
   </body>
 </html>
