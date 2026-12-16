@@ -1,5 +1,5 @@
-const CACHE_NAME = "dot-ble-diagnostics-v15";
-const APP_SHELL = ["./", "./index.html", "./styles.css?v=14", "./app.js?v=15", "./precision.js?v=15", "./capture.js?v=6", "./ble-utils.js?v=13", "./manifest.webmanifest"];
+const CACHE_NAME = "dot-ble-diagnostics-v16";
+const APP_SHELL = ["./", "./index.html", "./styles.css?v=16", "./app.js?v=16", "./precision.js?v=15", "./capture.js?v=6", "./curve.js?v=16", "./ble-utils.js?v=13", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -8,7 +8,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    Promise.all(["v11","v12","v13","v14"].map(v => caches.delete("dot-ble-diagnostics-" + v))),
+    Promise.all(["v11","v12","v13","v14","v15"].map(v => caches.delete("dot-ble-diagnostics-" + v))),
   );
   self.clients.claim();
 });

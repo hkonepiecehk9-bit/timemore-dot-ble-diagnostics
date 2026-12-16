@@ -9,7 +9,7 @@
       content="TIMEMORE Black Mirror DotのBLE通知を記録し、既知重量と照合する通信診断ツール"
     />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=14" />
+    <link rel="stylesheet" href="styles.css?v=16" />
     <title>Dot 抽出スケール</title>
   </head>
   <body>
@@ -58,6 +58,11 @@
         <button id="autoPour" class="button button-primary" disabled>0 g にして注湯を待つ</button>
         <p class="status-message" id="pourHint" role="status">器具と粉を載せてから押すと、注ぎ始めにタイマーが動きます。</p>
         <button id="retry" class="button button-primary" hidden>通知停止・再接続（風袋解除）</button>
+      </section>
+      <section class="card curve" aria-labelledby="curveTitle">
+        <div class="section-heading"><h2 id="curveTitle">抽出曲線</h2><div><span id="curveState">開始待ち</span>　<strong id="curveTime" style="font-variant-numeric:tabular-nums">00:00.0</strong></div></div>
+        <canvas id="curve" role="img" aria-label="抽出時間に対する重量と流速"></canvas>
+        <p id="curveNote">風袋引き後にタイマーを開始すると、注湯量と流速を表示します。</p>
       </section>
       <section class="card">
         <h2>注湯の通信記録</h2>
@@ -191,14 +196,14 @@
         <h2 id="scopeTitle">現在の範囲</h2>
         <ul>
           <li>FFF1から受信した生データを、そのまま16進数と10進バイト列で記録します。</li>
-          <li>注湯中も9・10バイト目を換算します。安定判定は手動です。</li>
+          <li>重量は7〜10バイト目を換算します。安定判定は手動です。</li>
           <li>未確認の形式や総重量1,094.1 gを超える値は「判定範囲外」と表示します。</li>
         </ul>
       </section>
     </main>
 
     <footer>
-      <p>抽出検証版 <span id="appVersion">v0.9.1</span></p>
+      <p>抽出検証版 <span id="appVersion">v0.10.0</span></p>
     </footer>
 
     <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
@@ -214,6 +219,6 @@
       <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
       <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
     </dialog>
-    <script type="module" src="app.js?v=15"></script>
+    <script type="module" src="app.js?v=16"></script>
   </body>
 </html>

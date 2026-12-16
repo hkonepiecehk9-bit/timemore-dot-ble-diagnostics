@@ -1,3 +1,4 @@
+import { curve } from "./curve.js?v=16";
 import { precisionReading } from "./precision.js?v=15";
 import { capture } from "./capture.js?v=6";
 import {
@@ -26,6 +27,7 @@ const autoPour = document.querySelector("#autoPour");
 const pourHint = document.querySelector("#pourHint");
 let armed = false;
 let firstRise = null;
+let rising = [];
 function setWaiting(wait, message) {
   armed = wait;
   firstRise = null;
@@ -39,11 +41,18 @@ autoPour.onclick = () => {
   tare.click();
   setWaiting(true, "注湯待ち · 0.5 g以上の増加が続くと開始します。");
 };
-function detectPour(now) {
+function detectPour(now, point) {
   if (!armed) return;
   if (gross - offset < 5) { firstRise = null; return; }
-  if (firstRise === null) firstRise = now;
-  if (now - firstRise >= 150) startClock(firstRise);
+  if (firstRise === null) {
+    firstRise = now;
+    rising = [];
+  }
+  if (now - firstRise >= 150) {
+    startClock(firstRise);
+    for (const sample of rising) curve.add(sample);
+    rising = [];
+  } else rising.push({...point, ms:now-firstRise});
 }
 
 function showWeight(empty = "—") {
@@ -64,6 +73,7 @@ function endHold() {
   holdTimer = undefined;
 }
 function rejectWeight() {
+  curve.breakLine();
   endHold();
   lastValid = -Infinity;
   flow(0, null);
@@ -71,6 +81,7 @@ function rejectWeight() {
   showWeight("判定範囲外");
 }
 function clearReading() {
+  curve.breakLine();
   endHold();
   lastValid = -Infinity;
   clearTimeout(expiry);
@@ -84,15 +95,18 @@ tare.onclick = () => {
   if (armed) setWaiting(false, "待機を解除しました。");
   flow(0,null);
   rateDisplay.textContent = "—";
+  curve.breakLine();
   offset = gross;
   showWeight();
 };
 untare.onclick = () => {
   if (armed) setWaiting(false, "待機を解除しました。");
+  curve.breakLine();
   offset = null;
   showWeight();
 };
 
+const curveTime = document.querySelector("#curveTime");
 const clock = document.querySelector("#clock");
 const toggleClock = document.querySelector("#toggleClock");
 const resetClock = document.querySelector("#resetClock");
@@ -101,12 +115,14 @@ let started = null;
 let ticker;
 function paintClock() {
   const elapsed = accumulated + (started === null ? 0 : performance.now() - started);
+  curve.tick(elapsed);
   const ticks = Math.floor(elapsed / 100);
   const two = value => String(value).padStart(2, "0");
-  clock.textContent = two(Math.floor(ticks / 600)) + ":" + two(Math.floor(ticks / 10) % 60) + "." + ticks % 10;
+  curveTime.textContent = clock.textContent = two(Math.floor(ticks / 600)) + ":" + two(Math.floor(ticks / 10) % 60) + "." + ticks % 10;
 }
 function startClock(time) {
     started = time;
+    curve.start();
     setWaiting(false, "計測中 · 注湯を止めてもタイマーは続きます。");
     paintClock();
     ticker = setInterval(paintClock, 100);
@@ -119,6 +135,7 @@ toggleClock.onclick = () => {
   } else {
     accumulated += performance.now() - started;
     started = null;
+    curve.pause(accumulated);
     setWaiting(false, "一時停止中 · 次の抽出はリセットしてください。");
     clearInterval(ticker);
     paintClock();
@@ -128,6 +145,7 @@ toggleClock.onclick = () => {
 };
 resetClock.onclick = () => {
   accumulated = 0;
+  curve.reset();
   setWaiting(false, "器具と粉を載せてから、注湯待ちにできます。");
   paintClock();
   toggleClock.textContent = "開始";
@@ -341,8 +359,10 @@ function handleNotification(event) {
     endHold();
     lastValid = timestamp;
     showWeight();
-    detectPour(timestamp);
     const rate = flow(timestamp, grams);
+    const point = {weight:(gross - (offset ?? 0))/10, rate:rate == null ? null : Math.max(0,rate)};
+    detectPour(timestamp, point);
+    if (started !== null) curve.add({...point, ms:accumulated + timestamp - started});
     rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";
   }
   if (online && waitingForData) {
