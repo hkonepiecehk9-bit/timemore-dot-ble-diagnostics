@@ -52,7 +52,7 @@
           </div>
           <span id="packetCount" class="counter">0 packets</span>
         </div>
-        <p>静止時の参考重量（0〜190 g）</p>
+        <p>参考重量（0〜190 g）</p>
         <strong id="weightDisplay" style="font-size:2.2rem;font-variant-numeric:tabular-nums">—</strong>
         <output id="latestHex" class="hex-display" aria-label="最新の16進データ">通知待ち</output>
         <div class="packet-meta">
@@ -140,14 +140,14 @@
         <h2 id="scopeTitle">現在の範囲</h2>
         <ul>
           <li>FFF1から受信した生データを、そのまま16進数と10進バイト列で記録します。</li>
-          <li>静止時の実測と同じ形式で9・10バイト目を換算します。安定判定は手動です。</li>
+          <li>注湯中も9・10バイト目を換算します。安定判定は手動です。</li>
           <li>未確認の形式や190 gを超える値は「判定範囲外」と表示します。</li>
         </ul>
       </section>
     </main>
 
     <footer>
-      <p>Phase 1 通信診断版 <span id="appVersion">v0.3.0</span></p>
+      <p>Phase 1 通信診断版 <span id="appVersion">v0.3.1</span></p>
     </footer>
 
     <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
@@ -163,6 +163,6 @@
       <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
       <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
     </dialog>
-    <script type="module" src="app.js?v=4"></script>
+    <script type="module" src="app.js?v=5"></script>
   </body>
 </html>

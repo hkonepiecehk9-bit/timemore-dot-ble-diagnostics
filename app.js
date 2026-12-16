@@ -6,8 +6,8 @@ import {
   bytesToDecimal,
   logsToCsv,
   formatElapsed,
-  staticGrams,
-} from "./ble-utils.js?v=4";
+  referenceGrams,
+} from "./ble-utils.js?v=5";
 
 const weightDisplay = document.querySelector("#weightDisplay");
 
@@ -169,7 +169,7 @@ function cleanConnectionReferences() {
 function handleNotification(event) {
   const dataView = event.target.value;
   const bytes = dataViewToBytes(dataView);
-  const grams = staticGrams(bytes);
+  const grams = referenceGrams(bytes);
   weightDisplay.textContent = grams == null ? "判定範囲外" : grams.toFixed(1) + " g";
   const now = new Date();
   const timestamp = performance.now();

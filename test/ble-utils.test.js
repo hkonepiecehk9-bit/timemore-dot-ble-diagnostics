@@ -2,6 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bytesToHex, bytesToDecimal, dataViewToBytes, escapeCsv, logsToCsv, formatElapsed } from "../ble-utils.js";
 
+import { referenceGrams } from "../ble-utils.js";
+
+test("注湯中の補助バイトが変化しても重量を表示し、未対応形式を除外する", () => {
+  // 合成テストデータ
+  const frame = [165,90,1,1,0,9,0,0,5,220,0,0,0,0,0,0,0];
+  assert.equal(referenceGrams(frame), 150);
+  frame[10] = 1;
+  frame[11] = 25;
+  assert.equal(referenceGrams(frame), 150);
+  assert.equal(referenceGrams(frame.slice(1)), null);
+  frame[8] = 8;
+  assert.equal(referenceGrams(frame), null);
+});
+
 test("DataViewの範囲だけをバイト配列へ変換する", () => {
   const buffer = Uint8Array.from([99, 2, 1, 255, 88]).buffer;
   assert.deepEqual(dataViewToBytes(new DataView(buffer, 1, 3)), [2, 1, 255]);
