@@ -8,7 +8,11 @@ import {
   logsToCsv,
   formatElapsed,
   referenceGrams,
-} from "./ble-utils.js?v=5";
+  createFlowMeter,
+} from "./ble-utils.js?v=7";
+
+const flow = createFlowMeter();
+const rateDisplay = document.querySelector("#rateDisplay");
 
 const weightDisplay = document.querySelector("#weightDisplay");
 
@@ -174,6 +178,8 @@ function handleNotification(event) {
   weightDisplay.textContent = grams == null ? "判定範囲外" : grams.toFixed(1) + " g";
   const now = new Date();
   const timestamp = performance.now();
+  const rate = flow(timestamp, grams);
+  rateDisplay.textContent = rate == null ? "—" : rate.toFixed(1) + " g/s";
   const label = pendingLabel?.row && timestamp < pendingLabel.next ? null : pendingLabel;
   const entry = {
     sequence: logs.length + 1,
@@ -374,6 +380,8 @@ function updateLogControls() {
 }
 
 function setConnectionState(state) {
+  flow(0, null);
+  rateDisplay.textContent = "—";
   if (state !== "connected") weightDisplay.textContent = "—";
   const connected = state === "connected";
   online = connected;

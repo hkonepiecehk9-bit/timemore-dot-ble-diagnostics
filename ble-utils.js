@@ -11,6 +11,20 @@ export function referenceGrams(bytes) {
   return tenths <= 1900 ? tenths / 10 : null;
 }
 
+export function createFlowMeter() {
+  const history = [];
+  return (ms, grams) => {
+    if (grams == null || (history.length && ms - history.at(-1).ms > 500)) history.length = 0;
+    if (grams == null) return null;
+    history.push({ms, grams});
+    while (history.length > 1 && history[1].ms <= ms - 1000) history.shift();
+    const first = history[0];
+    const duration = ms - first.ms;
+    if (duration < 1000) return null;
+    return (grams - first.grams) * 1000 / duration;
+  };
+}
+
 export function dataViewToBytes(dataView) {
   return Array.from(new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength));
 }
