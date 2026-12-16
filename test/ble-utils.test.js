@@ -4,6 +4,18 @@ import { bytesToHex, bytesToDecimal, dataViewToBytes, escapeCsv, logsToCsv, form
 
 import { referenceGrams } from "../ble-utils.js";
 
+test("実測通知の負値を暫定換算し、後置データも処理する", () => {
+  const read = hex => referenceGrams([...Buffer.from(hex, "hex")]);
+  const empty = read("A55A01010009FFFFFFD600000000000000");
+  assert.equal(empty, -4.2);
+  assert.equal(read("A55A01010009FFFFFFEA00000000000000") - empty, 2);
+  assert.equal(read("A55A01010009FFFFFFD500000000000000"), -4.3);
+  assert.equal(read("A55A01010009FFFFFFD600000000000000A55A0105000201210000"), empty);
+  // 合成した範囲外・未知形式
+  assert.equal(read("A55A01010009FFFFFFD400000000000000"), null);
+  assert.equal(read("A55A01010009FFFFFFD600000000000000A55A0105000201220000"), null);
+});
+
 test("注湯中の補助バイトが変化しても重量を表示し、未対応形式を除外する", () => {
   // 合成テストデータ
   const frame = [165,90,1,1,0,9,0,0,5,220,0,0,0,0,0,0,0];

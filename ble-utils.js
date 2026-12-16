@@ -11,10 +11,16 @@ export function referenceGrams(bytes) {
   if (bytes.length === 27 && leading.every((value, i) => bytes[i] === value)) {
     bytes = bytes.slice(10);
   }
-  const prefix = [0xa5, 0x5a, 1, 1, 0, 9, 0, 0];
+  const trailing = [0xa5, 0x5a, 1, 5, 0, 2, 1, 0x21, 0, 0];
+  if (bytes.length === 27 && trailing.every((value, i) => bytes[17+i] === value)) {
+    bytes = bytes.slice(0,17);
+  }
+  const prefix = [0xa5, 0x5a, 1, 1, 0, 9];
   if (bytes.length !== 17 || prefix.some((value, i) => bytes[i] !== value)) return null;
   if (bytes.slice(12).some(value => value !== 0)) return null;
-  const tenths = bytes[8] * 256 + bytes[9];
+  const tenths = new DataView(Uint8Array.from(bytes).buffer).getInt32(6, false);
+  // 負側は今回の通知で観測した範囲のみ診断用に表示。
+  if (tenths < -43) return null;
   return tenths <= MAX_TENTHS ? tenths / 10 : null;
 }
 

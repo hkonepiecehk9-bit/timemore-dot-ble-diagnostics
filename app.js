@@ -1,4 +1,4 @@
-import { precisionReading } from "./precision.js?v=12";
+import { precisionReading } from "./precision.js?v=13";
 import { capture } from "./capture.js?v=6";
 import {
   SERVICE_UUID,
@@ -11,7 +11,7 @@ import {
   referenceGrams,
   createFlowMeter,
   MAX_TENTHS,
-} from "./ble-utils.js?v=11";
+} from "./ble-utils.js?v=13";
 
 const flow = createFlowMeter();
 const rateDisplay = document.querySelector("#rateDisplay");

@@ -5,7 +5,7 @@ const targets = [1, 10, 15, 20, 50, 100, 200];
 const names = [..."PQRSTUV"];
 const records = {};
 let latest = null;
-let unloaded = true;
+let baseline = null;
 let received = 0;
 let controls = [];
 
@@ -84,9 +84,11 @@ function render() {
       controls.push(button);
       button.onclick = () => {
         if (!inputs.every(input => input.reportValidity())) return;
-        if (!unloaded || latest == null || performance.now() - received > 1500) return;
-        row.dot = latest / 10;
-        unloaded = false;
+        if (baseline == null || latest == null || latest <= baseline || performance.now() - received > 1500) return;
+        row.empty = baseline / 10;
+        row.loaded = latest / 10;
+        row.dot = (latest - baseline) / 10;
+        baseline = null;
         save();
         render();
       };
@@ -97,17 +99,25 @@ function render() {
   showLive();
 }
 
+const zero = get("zero");
+zero.onclick = () => {
+  if (latest == null || performance.now() - received > 1500) return;
+  baseline = latest;
+  showLive();
+};
+
 function showLive() {
-  get("live").textContent = !unloaded ? "Dotから降ろして0.0 gに戻してください。" :
-    latest == null ? "風袋引きを解除し、Dotの受信と荷重を確認してください。" :
-    "Dot " + (latest / 10).toFixed(1) + " g · 安定してから記録";
-  for (const button of controls) button.disabled = !unloaded || latest == null;
+  zero.disabled = latest == null;
+  get("live").textContent = latest == null ? "風袋引きを解除し、Dotの受信を確認してください。" :
+    baseline == null ? "Dot " + (latest / 10).toFixed(1) + " g · 空の状態を記録してください。" :
+    "空 " + (baseline / 10).toFixed(1) + " g · 差 " + ((latest - baseline) / 10).toFixed(1) + " g · 載せて安定後に記録";
+  for (const button of controls) button.disabled = baseline == null || latest == null || latest <= baseline;
 }
 
 export function precisionReading(gross, offset) {
   received = performance.now();
-  if (gross === 0 && offset == null) unloaded = true;
-  latest = offset == null && gross > 0 ? gross : null;
+  latest = offset == null ? gross : null;
+  if (latest == null) baseline = null;
   showLive();
 }
 
@@ -115,10 +125,10 @@ for (const name of names) selector.add(new Option(name, name));
 selector.onchange = render;
 get("next").onclick = () => { selector.selectedIndex++; render(); };
 get("copy").onclick = async () => {
-  const lines = ["condition,trial,itx_g,pinotobo_g,dot_g,dot_diff_g,dot_pct,pin_diff_g,pin_pct"];
+  const lines = ["condition,trial,itx_g,pinotobo_g,dot_g,dot_diff_g,dot_pct,pin_diff_g,pin_pct,dot_empty_g,dot_loaded_g"];
   for (const name of names) for (const n of [1,2,3]) {
     const row = records[name+n];
-    if (row?.dot != null) lines.push([name,n,Number(row.ref).toFixed(4),Number(row.pin).toFixed(1),row.dot.toFixed(1),...differences(row)].join(","));
+    if (row?.dot != null) lines.push([name,n,Number(row.ref).toFixed(4),Number(row.pin).toFixed(1),row.dot.toFixed(1),...differences(row),row.empty?.toFixed(1),row.loaded?.toFixed(1)].join(","));
   }
   const text = get("csv");
   text.value = lines.join("\n");
