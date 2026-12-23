@@ -57,6 +57,7 @@
         <p class="status-message" id="tareStatus">容器込みで1,094.1 gまで</p>
         <button id="autoPour" class="button button-primary" disabled>0 g にして注湯を待つ</button>
         <p class="status-message" id="pourHint" role="status">器具と粉を載せてから押すと、注ぎ始めにタイマーが動きます。</p>
+        <label style="display:flex;align-items:center"><input type="checkbox" id="stopOnLift" style="width:22px;accent-color:var(--success)">取り外しで自動停止（試験版）</label>
         <button id="retry" class="button button-primary" hidden>通知停止・再接続（風袋解除）</button>
       </section>
       <section class="card curve" aria-labelledby="curveTitle">
@@ -203,7 +204,7 @@
     </main>
 
     <footer>
-      <p>抽出検証版 <span id="appVersion">v0.10.0</span></p>
+      <p>抽出検証版 <span id="appVersion">v0.11.0</span></p>
     </footer>
 
     <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
@@ -219,6 +220,6 @@
       <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
       <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
     </dialog>
-    <script type="module" src="app.js?v=16"></script>
+    <script type="module" src="app.js?v=17"></script>
   </body>
 </html>

@@ -91,6 +91,34 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.evaluate(()=>document.querySelector("#resetClock").click());
  assert.equal(await read("curveState"),"開始待ち");
  assert.ok(!(await p.getAttribute("#curve","aria-label")).includes("50.0 g"));
+ // 合成データ。5投後に短い落ち込み、取り外し、載せ直しを再現。
+ await emit(4292);
+ await p.evaluate(()=>{
+   document.querySelector("#stopOnLift").click();
+   document.querySelector("#autoPour").click();
+   let i=0;
+   window.five=setInterval(()=>{
+     const grams=Math.floor(i/30)*64+Math.min(i%30,16)*4;
+     window.emit(4292+Math.min(320,grams)*10);
+     if(++i===150) clearInterval(window.five);
+   },100);
+ });
+ await p.clock.runFor(15000);
+ const sample=async n=>{await p.clock.runFor(100);await emit(n)};
+ await sample(4364);
+ await sample(7492);
+ assert.equal(await read("curveState"),"記録中");
+ for(let i=0;i<15;i++) await sample(7492);
+ const stopTime=await read("clock");
+ for(let i=0;i<6;i++) await sample(4364);
+ assert.equal(await read("curveState"),"自動停止");
+ assert.equal(await read("clock"),stopTime);
+ for(const n of [7492,7492,4364]) await sample(n);
+ assert.equal(await read("weightDisplay"),"320.0 g");
+ assert.ok((await p.getAttribute("#curve","aria-label")).includes("320.0 g"));
+ await p.evaluate(()=>document.querySelector("#toggleClock").click());
+ await sample(7492);
+ assert.equal(await read("curveState"),"記録中");
  assert.deepEqual(errors,[]);
  console.log(width,"1800 synthetic notifications, 2 pours, timeout and recovery OK");
  await p.close();

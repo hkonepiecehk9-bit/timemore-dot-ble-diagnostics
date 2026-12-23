@@ -43,7 +43,7 @@ function draw() {
   const middle = Math.round(h*.53);
   const rows = [
     ["weight","重量","g","#186857",32,middle-10,low,high],
-    ["rate","流速（約1秒平均）","g/s","#ae5117",middle+28,h-26,0,peak]
+    ["rate","流速（上限30 g/s）","g/s","#ae5117",middle+28,h-26,0,peak]
   ];
   for (const [key,label,unit,color,top,bottom,min,max] of rows) {
     const y = v => bottom-(bottom-top)*(v-min)/(max-min);
@@ -62,14 +62,14 @@ function draw() {
     ctx.beginPath();
     let pen=false;
     for (const p of points) {
-      if (p[key]==null) { pen=false; continue; }
+      if (p[key]==null || p[key]>max) { pen=false; continue; }
       if (!pen || p.gap) ctx.moveTo(x(p.ms),y(p[key]));
       else ctx.lineTo(x(p.ms),y(p[key]));
       pen=true;
     }
     ctx.strokeStyle=color; ctx.lineWidth=2.3; ctx.lineJoin="round"; ctx.stroke();
     if (selected) rule(x(selected.ms),top,x(selected.ms),bottom,color);
-    if (val!=null) {
+    if (val!=null && val<=max) {
       ctx.beginPath(); ctx.arc(x(focus.ms),y(val),3.5,0,2*Math.PI);
       ctx.fillStyle=color; ctx.fill();
     }
@@ -107,8 +107,19 @@ export const curve = {
     points.push(p);
     high=Math.max(high,Math.ceil(p.weight/50)*50);
     low=Math.min(low,Math.floor(p.weight/50)*50);
-    peak=Math.max(peak,Math.ceil((p.rate ?? 0)/5)*5);
+    if (p.rate<=30) peak=Math.max(peak,Math.ceil((p.rate ?? 0)/5)*5);
     if (!prev) draw();
+  },
+  finishAt(p) {
+    while (points.length && points.at(-1)!==p) points.pop();
+    high=50; low=0; peak=10;
+    const kept=points.splice(0);
+    for (const q of kept) {
+      gap=q.gap;
+      this.add(q);
+    }
+    this.pause(p.ms);
+    state.textContent="自動停止";
   },
   breakLine() { gap=true; },
   tick(ms) {

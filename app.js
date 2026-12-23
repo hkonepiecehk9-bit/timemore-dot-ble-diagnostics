@@ -1,4 +1,4 @@
-import { curve } from "./curve.js?v=16";
+import { curve } from "./curve.js?v=17";
 import { precisionReading } from "./precision.js?v=15";
 import { capture } from "./capture.js?v=6";
 import {
@@ -22,6 +22,53 @@ const tare = document.querySelector("#tare");
 const untare = document.querySelector("#untare");
 let gross = null;
 let offset = null;
+let held = null;
+const stopOnLift = document.querySelector("#stopOnLift");
+let recent = [], falling = null;
+function resetLift() {
+  recent = [];
+  falling = null;
+}
+stopOnLift.onchange = resetLift;
+function recordPoint(p) {
+  const last=recent.at(-1);
+  if (!stopOnLift.checked || offset===null || (last && p.ms-last.ms>500)) resetLift();
+  if (stopOnLift.checked && offset!==null) {
+    recent=recent.filter(q=>p.ms-q.ms<=1300);
+    if (falling && falling.before.weight-p.weight<50) falling=null;
+    if (!falling && p.ms>=10000) {
+      // 直前の安定区間の末尾を探す。判定値は試験用。
+      const before=recent.findLast(q=>p.ms-q.ms<=600 && q.weight>=50 &&
+        q.weight-p.weight>=50 && recent.some(r=>q.ms-r.ms>=500 && q.ms-r.ms<=700 &&
+          recent.every(t=>t.ms<r.ms || t.ms>q.ms || Math.abs(t.weight-q.weight)<=1)));
+      if (before) falling={before,since:p.ms};
+    }
+    recent.push(p);
+    if (falling && p.ms-falling.since>=400) {
+      held=falling.before;
+      accumulated=held.ms;
+      started=null;
+      clearInterval(ticker);
+      curve.finishAt(held);
+      paintClock();
+      toggleClock.textContent="再開";
+      resetClock.disabled=false;
+      setWaiting(false,"重量の急減で自動停止しました。取り外し前の値を保持中です。");
+      showWeight();
+      resetLift();
+      return;
+    }
+  }
+  curve.add(p);
+}
+function releaseResult() {
+  resetLift();
+  if (!held) return;
+  held=null;
+  flow(0,null);
+  rateDisplay.textContent="—";
+  showWeight();
+}
 let expiry;
 const autoPour = document.querySelector("#autoPour");
 const pourHint = document.querySelector("#pourHint");
@@ -59,6 +106,13 @@ function showWeight(empty = "—") {
   if (armed && gross == null) setWaiting(false, "受信値を確認できないため待機を解除しました。");
   autoPour.disabled = gross == null || started !== null || accumulated > 0;
   precisionReading(gross, offset);
+  if (held) {
+    tare.disabled=untare.disabled=autoPour.disabled=true;
+    document.querySelector("#weightLabel").textContent="自動停止時の重量";
+    weightDisplay.textContent=held.weight.toFixed(1)+" g";
+    rateDisplay.textContent=held.rate==null?"—":held.rate.toFixed(1)+" g/s";
+    return;
+  }
   tare.disabled = gross === null;
   untare.disabled = offset === null;
   document.querySelector("#weightLabel").textContent = offset === null ? "総重量" : "風袋引き後の重量";
@@ -73,6 +127,7 @@ function endHold() {
   holdTimer = undefined;
 }
 function rejectWeight() {
+  resetLift();
   curve.breakLine();
   endHold();
   lastValid = -Infinity;
@@ -81,6 +136,7 @@ function rejectWeight() {
   showWeight("判定範囲外");
 }
 function clearReading() {
+  resetLift();
   curve.breakLine();
   endHold();
   lastValid = -Infinity;
@@ -95,12 +151,14 @@ tare.onclick = () => {
   if (armed) setWaiting(false, "待機を解除しました。");
   flow(0,null);
   rateDisplay.textContent = "—";
+  resetLift();
   curve.breakLine();
   offset = gross;
   showWeight();
 };
 untare.onclick = () => {
   if (armed) setWaiting(false, "待機を解除しました。");
+  resetLift();
   curve.breakLine();
   offset = null;
   showWeight();
@@ -121,6 +179,7 @@ function paintClock() {
   curveTime.textContent = clock.textContent = two(Math.floor(ticks / 600)) + ":" + two(Math.floor(ticks / 10) % 60) + "." + ticks % 10;
 }
 function startClock(time) {
+    releaseResult();
     started = time;
     curve.start();
     setWaiting(false, "計測中 · 注湯を止めてもタイマーは続きます。");
@@ -144,6 +203,7 @@ toggleClock.onclick = () => {
   }
 };
 resetClock.onclick = () => {
+  releaseResult();
   accumulated = 0;
   curve.reset();
   setWaiting(false, "器具と粉を載せてから、注湯待ちにできます。");
@@ -362,8 +422,8 @@ function handleNotification(event) {
     const rate = flow(timestamp, grams);
     const point = {weight:(gross - (offset ?? 0))/10, rate:rate == null ? null : Math.max(0,rate)};
     detectPour(timestamp, point);
-    if (started !== null) curve.add({...point, ms:accumulated + timestamp - started});
-    rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";
+    if (started !== null) recordPoint({...point, ms:accumulated + timestamp - started});
+    if (!held) rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";
   }
   if (online && waitingForData) {
     waitingForData = false;
