@@ -119,6 +119,20 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.evaluate(()=>document.querySelector("#toggleClock").click());
  await sample(7492);
  assert.equal(await read("curveState"),"記録中");
+ // 画面録画の表示値を使用した合成通知。時刻と中間値は試験用。
+ await p.evaluate(()=>{
+   document.querySelector("#toggleClock").click();
+   document.querySelector("#resetClock").click();
+ });
+ await sample(3195);
+ await p.evaluate(()=>document.querySelector("#autoPour").click());
+ for(let i=0;i<115;i++) await sample(5504);
+ const stableTime=await read("clock");
+ for(const net of [2336,2336,2216,2216,2185,2185,1874,843,0,-650,-650,-650,-650,-650]) await sample(3195+net);
+ assert.equal(await read("curveState"),"自動停止");
+ assert.equal(await read("clock"),stableTime);
+ assert.equal(await read("weightDisplay"),"230.9 g");
+ assert.ok((await p.getAttribute("#curve","aria-label")).includes("230.9 g"));
  assert.deepEqual(errors,[]);
  console.log(width,"1800 synthetic notifications, 2 pours, timeout and recovery OK");
  await p.close();

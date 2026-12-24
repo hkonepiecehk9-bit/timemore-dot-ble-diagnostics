@@ -34,11 +34,11 @@ function recordPoint(p) {
   const last=recent.at(-1);
   if (!stopOnLift.checked || offset===null || (last && p.ms-last.ms>500)) resetLift();
   if (stopOnLift.checked && offset!==null) {
-    recent=recent.filter(q=>p.ms-q.ms<=1300);
+    recent=recent.filter(q=>p.ms-q.ms<=2200);
     if (falling && falling.before.weight-p.weight<50) falling=null;
     if (!falling && p.ms>=10000) {
-      // 直前の安定区間の末尾を探す。判定値は試験用。
-      const before=recent.findLast(q=>p.ms-q.ms<=600 && q.weight>=50 &&
+      // 取り外し前の揺れを考慮し1.5秒＋安定判定用0.7秒を保持。判定値は試験用。
+      const before=recent.findLast(q=>p.ms-q.ms<=1500 && q.weight>=50 &&
         q.weight-p.weight>=50 && recent.some(r=>q.ms-r.ms>=500 && q.ms-r.ms<=700 &&
           recent.every(t=>t.ms<r.ms || t.ms>q.ms || Math.abs(t.weight-q.weight)<=1)));
       if (before) falling={before,since:p.ms};
