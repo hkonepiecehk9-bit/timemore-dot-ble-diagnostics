@@ -1,3 +1,4 @@
+import { updateTarget } from "./target.js?v=19";
 import { curve } from "./curve.js?v=17";
 import { precisionReading } from "./precision.js?v=15";
 import { capture } from "./capture.js?v=6";
@@ -105,6 +106,7 @@ function detectPour(now, point) {
 function showWeight(empty = "—") {
   if (armed && gross == null) setWaiting(false, "受信値を確認できないため待機を解除しました。");
   autoPour.disabled = gross == null || started !== null || accumulated > 0;
+  updateTarget(gross, offset, held?.weight);
   precisionReading(gross, offset);
   if (held) {
     tare.disabled=untare.disabled=autoPour.disabled=true;

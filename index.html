@@ -9,7 +9,7 @@
       content="TIMEMORE Black Mirror DotのBLE通知を記録し、既知重量と照合する通信診断ツール"
     />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=16" />
+    <link rel="stylesheet" href="styles.css?v=19" />
     <title>Dot 抽出スケール</title>
   </head>
   <body>
@@ -53,6 +53,25 @@
         <div class="button-row">
           <button id="tare" class="button button-primary" disabled>風袋引き（0 g）</button>
           <button id="untare" class="button button-secondary" disabled>解除</button>
+        </div>
+        <div id="targetPanel">
+          <div class="targetLine"><b id="goalLabel"></b><strong id="goalPercent">—</strong></div>
+          <progress id="pourProgress" aria-label="注湯進捗" max="100" value="0"></progress>
+          <div class="targetLine"><strong id="remaining"></strong><span id="liveRatio"></span></div>
+          <p id="limitWarning" role="status" hidden></p>
+          <details id="targetEditor">
+            <summary>目標設定　<span id="goalSummary"></span></summary>
+            <form id="goalForm">
+              <label>指定方法<select id="goalMode"><option value="water">注湯量を直接指定</option><option value="ratio">比率から計算</option></select></label>
+              <div class="targetFields">
+                <label>豆量（g）<input id="dose" type="number" inputmode="decimal" min="0.1" max="1094.1" step="0.1" required value="15"></label>
+                <label><span id="amountTitle">目標注湯量（g）</span><input id="amount" type="number" inputmode="decimal" required min="0.1" max="1094.1" step="0.1" value="230"></label>
+              </div>
+              <p id="goalPreview" aria-live="polite"></p>
+              <button class="button button-primary" type="submit">設定を保存</button>
+            </form>
+          </details>
+          <small id="goalFeedback" role="status"></small>
         </div>
         <p class="status-message" id="tareStatus">容器込みで1,094.1 gまで</p>
         <button id="autoPour" class="button button-primary" disabled>0 g にして注湯を待つ</button>
@@ -204,7 +223,7 @@
     </main>
 
     <footer>
-      <p>抽出検証版 <span id="appVersion">v0.11.1</span></p>
+      <p>抽出検証版 <span id="appVersion">v0.12.0</span></p>
     </footer>
 
     <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
@@ -220,6 +239,6 @@
       <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
       <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
     </dialog>
-    <script type="module" src="app.js?v=18"></script>
+    <script type="module" src="app.js?v=19"></script>
   </body>
 </html>
