@@ -233,3 +233,15 @@ footer { padding: 22px 2px calc(24px + env(safe-area-inset-bottom)); color: var(
 #goalMode { width:100%; padding:8px; border-radius:8px; border:1px solid var(--line); color:var(--ink); background:white; min-height:44px; }
 .targetFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:8px; }
 #goalPreview { font-size:.92rem; color:var(--ink); }
+
+.flowCompare {display:grid;grid-template-columns:1fr 1fr 1.3fr; padding:12px 0; border-block:1px solid var(--line);text-align:center}
+.flowCompare div+div {border-left:1px solid var(--line)}
+.flowCompare span {font-size:clamp(.67rem,2.9vw,.84rem);font-weight:700}
+.flowCompare b {display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.dotLine {color:#245da5}
+.appLine {color:#ae5117}
+.dotLine::before,.appLine::before {content:"";display:inline-block;width:14px;vertical-align:middle;border-top:3px dashed;margin-right:4px}
+.appLine::before {border-top-style:solid}
+#flowStatus {font-size:.82rem;margin:6px 0;color:var(--coffee)}
+#flowStats {font-weight:700;color:var(--ink)}
+#compareDetails summary {cursor:pointer;color:var(--coffee);font-weight:700}

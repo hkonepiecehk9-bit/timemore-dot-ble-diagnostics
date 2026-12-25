@@ -1,5 +1,5 @@
 import { updateTarget } from "./target.js?v=21";
-import { curve } from "./curve.js?v=17";
+import { curve } from "./curve.js?v=22";
 import { precisionReading } from "./precision.js?v=15";
 import { capture } from "./capture.js?v=6";
 import {
@@ -130,6 +130,7 @@ function endHold() {
 }
 function rejectWeight(message="判定範囲外") {
   resetLift();
+  curve.live(null);
   curve.breakLine();
   endHold();
   lastValid = -Infinity;
@@ -140,6 +141,7 @@ function rejectWeight(message="判定範囲外") {
 function clearReading() {
   document.querySelector("#dotReading").textContent="本体データ待ち";
   resetLift();
+  curve.live(null);
   curve.breakLine();
   endHold();
   lastValid = -Infinity;
@@ -155,6 +157,7 @@ tare.onclick = () => {
   flow(0,null);
   rateDisplay.textContent = "—";
   resetLift();
+  curve.live(null);
   curve.breakLine();
   offset = gross;
   showWeight();
@@ -162,6 +165,7 @@ tare.onclick = () => {
 untare.onclick = () => {
   if (armed) setWaiting(false, "待機を解除しました。");
   resetLift();
+  curve.live(null);
   curve.breakLine();
   offset = null;
   showWeight();
@@ -501,7 +505,8 @@ function handleWeight(sample,timestamp) {
     lastValid = timestamp;
     showWeight();
     const rate = flow(timestamp, grams);
-    const point = {weight:(gross - (offset ?? 0))/10, rate:rate == null ? null : Math.max(0,rate)};
+    const point = {dot:sample.flow, weight:(gross - (offset ?? 0))/10, rate:rate == null ? null : Math.max(0,rate)};
+    curve.live(point);
     detectPour(timestamp, point);
     if (started !== null) recordPoint({...point, ms:accumulated + timestamp - started});
     if (!held) rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";

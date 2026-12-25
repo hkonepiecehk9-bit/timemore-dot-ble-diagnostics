@@ -66,3 +66,12 @@ v0.2.0の測定表は ZERO1、A〜I、ZERO2 の順で、各行の「記録」で
 - [TIMEMORE Black Mirror Dot 公式製品ページ](https://timemore.jp/products/timemore-black-mirror-dot-coffee-weighing-platform)
 - [Google Chrome Web Bluetooth Notifications Sample](https://googlechrome.github.io/samples/web-bluetooth/notifications.html)
 - [MDN Web Bluetooth API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API)
+
+## 流速比較（v0.15.0）
+
+本体値は0x01通知の流速。アプリ値は同一通知の受信時点から約1秒さかのぼった重量差を実際の時間差で割り、負の結果を0にしたもの。両者の処理遅延を揃える補正は行わない。基準流量を使った精度試験ではない。
+
+- タイマーに連動して記録する。停止後に曲線をタップすると最寄りの記録点を表示する。自動停止時は取り外し後の点を除く。
+- 集計は両方の値が得られ、少なくとも一方が正で、いずれも30 g/s以下の点を等しく数える。平均差は本体からアプリ値を引いた差の平均。平均絶対差は差の絶対値の平均。
+- 比較CSVの elapsed_ms は一時停止中を除いたタイマーの経過ミリ秒。weight_g は画面上の重量、dot_g_s と app_g_s は流速、dot_minus_app_g_s は差、in_summary は集計対象なら1。欠測値は空欄。全記録点を出力する。リセット・再読み込み前にコピーする。
+- Edgeの合成通知テストは Playwright を利用できる環境で node tools/flow-check.cjs を実行する。
