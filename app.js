@@ -1,19 +1,19 @@
-import { updateTarget } from "./target.js?v=20";
+import { updateTarget } from "./target.js?v=21";
 import { curve } from "./curve.js?v=17";
 import { precisionReading } from "./precision.js?v=15";
 import { capture } from "./capture.js?v=6";
 import {
   SERVICE_UUID,
-  NOTIFY_UUID, SECONDARY_UUID, batteryQuery, splitDot,
+  NOTIFY_UUID, SECONDARY_UUID, readQuery, decodeDot,
   dataViewToBytes,
   bytesToHex,
   bytesToDecimal,
   logsToCsv,
   formatElapsed,
-  referenceGrams,
+  measuredGrams,
   createFlowMeter,
   MAX_TENTHS,
-} from "./ble-utils.js?v=20";
+} from "./ble-utils.js?v=21";
 
 const flow = createFlowMeter();
 const rateDisplay = document.querySelector("#rateDisplay");
@@ -128,16 +128,17 @@ function endHold() {
   clearTimeout(holdTimer);
   holdTimer = undefined;
 }
-function rejectWeight() {
+function rejectWeight(message="判定範囲外") {
   resetLift();
   curve.breakLine();
   endHold();
   lastValid = -Infinity;
   flow(0, null);
   rateDisplay.textContent = "—";
-  showWeight("判定範囲外");
+  showWeight(message);
 }
 function clearReading() {
+  document.querySelector("#dotReading").textContent="本体データ待ち";
   resetLift();
   curve.breakLine();
   endHold();
@@ -355,12 +356,15 @@ function showBattery(level, connected=true) {
   batteryTime.textContent=level==null ? "電池情報なし" : "電池情報の受信 "+new Date().toLocaleTimeString("ja-JP");
 }
 
-async function requestBattery(service,source) {
+async function requestInfo(service,source) {
   try {
     const channel=await service.getCharacteristic(SECONDARY_UUID);
     if (source!==notifyCharacteristic) return;
     const send=channel.writeValueWithoutResponse ?? channel.writeValue;
-    if (send) await send.call(channel,batteryQuery());
+    if (send) {
+      await send.call(channel,readQuery(5));
+      if (source===notifyCharacteristic) await send.call(channel,readQuery(6));
+    }
   } catch {
     // 問い合わせ非対応時もFFF1の自発通知を待ち、抽出は継続。
   }
@@ -392,7 +396,7 @@ async function connect(previous) {
     setConnectionState("connected");
     setStatus("FFF1の通知待ちです。");
     watchNotifications();
-    void requestBattery(service,notifyCharacteristic);
+    void requestInfo(service,notifyCharacteristic);
   } catch (error) {
     console.error(error);
     cleanConnectionReferences();
@@ -417,6 +421,8 @@ function handleDisconnected() {
 
 function cleanConnectionReferences() {
   showBattery(null,false);
+  unit=null; timerState=null;
+  updateInfo();
   notifyCharacteristic?.removeEventListener("characteristicvaluechanged", handleNotification);
   bluetoothDevice?.removeEventListener("gattserverdisconnected", handleDisconnected);
   if (bluetoothDevice?.gatt?.connected) bluetoothDevice.gatt.disconnect();
@@ -425,20 +431,62 @@ function cleanConnectionReferences() {
   captureStartedAt = null;
 }
 
+let unit=null, timerState=null;
+function updateInfo() {
+  document.querySelector("#dotInfo").textContent=(unit?"単位 "+unit:"単位未確認（g前提）")+
+    (timerState?" · 本体タイマー "+timerState:"");
+}
 function handleNotification(event) {
-  const dataView = event.target.value;
-  const bytes = dataViewToBytes(dataView);
-  const timestamp = performance.now();
-  const packet = splitDot(bytes);
-  if (packet.battery!=null) showBattery(packet.battery);
-  if (packet.weight) handleWeight(packet.weight,timestamp);
-  logNotification(event,bytes,timestamp,!!packet.weight);
+  const bytes=dataViewToBytes(event.target.value);
+  const timestamp=performance.now();
+  const events=decodeDot(bytes);
+  let sample=null;
+  for (const item of events) {
+    if (item.kind==="battery") showBattery(item.percent);
+    if (item.kind==="unit") {
+      unit=item.unit;
+      updateInfo();
+      if (unit==="oz") {
+        offset=null;
+        gross=null;
+        firstRise=null;
+        rejectWeight("oz設定");
+        document.querySelector("#dotReading").textContent="本体をgに戻してください。";
+      }
+    }
+    if (item.kind==="timer") { timerState=item.state; updateInfo(); }
+    if (item.kind==="error") document.querySelector("#lastRejected").textContent=
+      item.message+" #"+(logs.length+1)+" "+bytesToHex(bytes);
+    if (item.kind==="weight") sample=item;
+  }
+  if (events.some(item=>item.kind==="error") && !sample?.overload) {
+    sample=null;
+    gross=null;
+    firstRise=null;
+    const remaining=lastValid+300-timestamp;
+    if (remaining>0) {
+      tare.disabled=untare.disabled=autoPour.disabled=true;
+      precisionReading(null,offset,true);
+      holdTimer ??= setTimeout(()=>rejectWeight("通信異常"),remaining);
+    } else rejectWeight("通信異常");
+  }
+  if (sample) handleWeight(sample,timestamp);
+  logNotification(event,bytes,timestamp,!!sample && gross!==null);
 }
 
-function handleWeight(bytes,timestamp) {
-  const grams = referenceGrams(bytes);
+function handleWeight(sample,timestamp) {
+  const bytes=sample.frame;
+  const blocked=sample.overload?"過負荷":unit==="oz"?"oz設定":null;
+  const grams=blocked ? null : measuredGrams(sample);
+  const speed=sample.flow==null?"—":sample.flow.toFixed(1)+" g/s";
+  document.querySelector("#dotReading").textContent=blocked ?
+    (sample.overload?"本体が過負荷を検出しました。":"本体をgに戻してください。") :
+    "本体流速 "+speed+" · 本体時間 "+(sample.seconds??"—")+" 秒 · CRC "+sample.crc;
   gross = grams === null ? null : Math.round(grams * 10);
-  if (gross === null) {
+  if (blocked) {
+    firstRise=null;
+    rejectWeight(blocked);
+  } else if (gross === null) {
     document.querySelector("#lastRejected").textContent = "判定不能 #" + (logs.length + 1) + " " + bytesToHex(bytes);
     firstRise = null;
     // 最後の有効値から最大300msだけ表示を維持。無効通知では期限を延長しない。

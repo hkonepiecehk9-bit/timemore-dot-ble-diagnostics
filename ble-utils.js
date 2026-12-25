@@ -15,41 +15,79 @@ function crc16(bytes) {
   return crc;
 }
 
-export function batteryQuery() {
-  const frame = [0xa5,0x5a,2,5,0,0];
+// v1.0.3 §3–5.4. Read only; never issue device setting commands.
+export function readQuery(cmd) {
+  if (![5,6].includes(cmd)) throw new RangeError("未対応の照会");
+  const frame = [0xa5,0x5a,2,cmd,0,0];
   const crc = crc16(frame);
   return Uint8Array.from([...frame,crc >>> 8,crc & 255]);
 }
 
+export function decodeDot(bytes) {
+  const events=[];
+  for (let i=0;i<bytes.length;) {
+    if (i+8>bytes.length || bytes[i]!==165 || bytes[i+1]!==90) {
+      events.push({kind:"error",message:"ヘッダーまたは長さ異常"});
+      break;
+    }
+    const op=bytes[i+2], cmd=bytes[i+3], size=bytes[i+4]*256+bytes[i+5];
+    const end=i+8+size;
+    if (end>bytes.length) {
+      events.push({kind:"error",message:"データ不足"});
+      break;
+    }
+    const frame=Uint8Array.from(bytes.slice(i,end));
+    i=end;
+    const view=new DataView(frame.buffer);
+    const crc=view.getUint16(size+6);
+    if (crc && crc!==crc16(frame.subarray(0,size+6))) {
+      events.push({kind:"error",message:"CRC不一致"});
+      continue;
+    }
+    const info={op,cmd,crc:crc?"照合済み":"未検証（00 00）"};
+    if (cmd===1 && op===1 && size===9) {
+      const tenths=view.getInt32(6), rate=view.getInt16(10), seconds=view.getUint16(12);
+      const flag=frame[14];
+      if(flag>1) {
+        events.push({kind:"error",message:"過負荷フラグ異常"});
+        continue;
+      }
+      events.push({...info,kind:"weight",frame:Array.from(frame),tenths,
+        flow:rate>=0 && rate<=999 ? rate/10 : null,
+        seconds:seconds<=3599 ? seconds : null, overload:flag===1});
+    } else if ((op===1 || op===2) && cmd===5 && size===2 && frame[7]<=100) {
+      events.push({...info,kind:"battery",percent:frame[7],bars:frame[6]});
+    } else if ((op===1 || op===2) && cmd===6 && size===1 && frame[6]<=1) {
+      events.push({...info,kind:"unit",unit:frame[6]?"oz":"g"});
+    } else if ((op===1 || op===2) && cmd===2 && size===1 && [1,2,3].includes(frame[6])) {
+      events.push({...info,kind:"timer",state:["","計時中","一時停止","リセット"][frame[6]]});
+    } else if ((op===1 || op===2) && [1,2,5,6].includes(cmd)) {
+      events.push({kind:"error",message:"データ形式異常"});
+    } else {
+      events.push({...info,kind:"other"});
+    }
+  }
+  return events;
+}
+
 export function splitDot(bytes) {
   let battery=null, weight=null;
-  const unknown={battery:null, weight:bytes};
-  for (let i=0; i<bytes.length;) {
-    if (bytes[i]!==165 || bytes[i+1]!==90 || i+8>bytes.length) return unknown;
-    const len=bytes[i+4]*256+bytes[i+5]+8;
-    if (i+len>bytes.length) return unknown;
-    const frame=bytes.slice(i,i+len);
-    if (frame[3]===5 && len===10 && (frame[2]===1 || frame[2]===2)) {
-      const crc=frame[8]*256+frame[9];
-      if (frame[7]<=100 && (!crc || crc===crc16(frame.slice(0,8)))) battery=frame[7];
-    } else if (frame[2]===1 && frame[3]===1 && len===17) {
-      weight=frame;
-    } else return unknown;
-    i+=len;
+  for (const event of decodeDot(bytes)) {
+    if (event.kind==="battery") battery=event.percent;
+    if (event.kind==="weight") weight=event.frame;
   }
   return {battery,weight};
 }
 
+export function measuredGrams(sample) {
+  if (!sample || sample.overload || sample.tenths < -43 || sample.tenths>MAX_TENTHS) return null;
+  return sample.tenths/10;
+}
+
 export function referenceGrams(packet) {
-  const bytes=packet.length===17 ? packet : splitDot(packet).weight;
-  if (!bytes) return null;
-  const prefix = [0xa5, 0x5a, 1, 1, 0, 9];
-  if (bytes.length !== 17 || prefix.some((value, i) => bytes[i] !== value)) return null;
-  if (bytes.slice(12).some(value => value !== 0)) return null;
-  const tenths = new DataView(Uint8Array.from(bytes).buffer).getInt32(6, false);
-  // 負側は今回の通知で観測した範囲のみ診断用に表示。
-  if (tenths < -43) return null;
-  return tenths <= MAX_TENTHS ? tenths / 10 : null;
+  const events=decodeDot(packet);
+  if (events.some(e=>e.kind==="error" || e.unit==="oz")) return null;
+  return measuredGrams(events.filter(e=>e.kind==="weight").at(-1));
 }
 
 export function createFlowMeter() {

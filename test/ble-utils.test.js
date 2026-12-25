@@ -100,3 +100,29 @@ test("合成の電池通知、読取応答、範囲外と破損",()=>{
     assert.equal(splitDot(bytes).battery,null);
   }
 });
+
+import { decodeDot, readQuery } from "../ble-utils.js";
+test("提供ログ 169.4 g、流速11.1 g/s、CRC予約値",()=>{
+  const [v]=decodeDot(Buffer.from("A55A010100090000069E006F0000000000","hex"));
+  assert.deepEqual([v.tenths,v.flow,v.seconds,v.overload,v.crc],[1694,11.1,0,false,"未検証（00 00）"]);
+});
+test("合成通知で非ゼロのタイマーとCRC、改変、過負荷を検証",()=>{
+  const b=[165,90,1,1,0,9,0,0,6,158,0,111,0,123,0,105,21];
+  assert.equal(referenceGrams(b),169.4);
+  assert.equal(decodeDot(b)[0].seconds,123);
+  b[9]++;
+  assert.equal(referenceGrams(b),null);
+  b.splice(14,3,1,0,0);
+  assert.equal(decodeDot(b)[0].overload,true);
+  assert.equal(referenceGrams(b),null);
+  b[14]=2;
+  assert.equal(decodeDot(b)[0].kind,"error");
+});
+test("合成通知の単位、タイマー状態、重量、末尾の電池を分離",()=>{
+  const b=[165,90,1,6,0,1,1,0,0,165,90,2,2,0,1,1,0,0,165,90,1,1,0,9,0,0,0,10,3,231,14,15,0,0,0,165,90,1,5,0,2,1,37,0,0];
+  const [u,t,w,p]=decodeDot(b);
+  assert.deepEqual([u.unit,t.state,w.flow,w.seconds,p.percent],["oz","計時中",99.9,3599,37]);
+  assert.equal(referenceGrams(b),null);
+  assert.throws(()=>readQuery(0x19));
+  assert.deepEqual([...readQuery(6)].slice(0,6),[165,90,2,6,0,0]);
+});
