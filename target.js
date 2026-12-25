@@ -1,4 +1,4 @@
-import { MAX_TENTHS } from "./ble-utils.js?v=13";
+import { MAX_TENTHS } from "./ble-utils.js?v=20";
 
 const el = id => document.getElementById(id);
 const mode = el("goalMode"), dose = el("dose"), amount = el("amount");

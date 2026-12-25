@@ -5,16 +5,44 @@ export const SECONDARY_UUID = "0000fff2-0000-1000-8000-00805f9b34fb";
 // 注湯中に変化した11・12バイト目は重量計算に使わない。
 export const MAX_TENTHS = 10941;
 
-export function referenceGrams(bytes) {
-  // 実測で確認した10バイトの前置データに限り、後続の重量通知を読む。
-  const leading = [0xa5, 0x5a, 1, 5, 0, 2, 1, 0x27, 0, 0];
-  if (bytes.length === 27 && leading.every((value, i) => bytes[i] === value)) {
-    bytes = bytes.slice(10);
+// TIMEMORE BLE Protocol v1.0.3 §3, §5.3. 00 00 is the reserved CRC seen on Dot.
+function crc16(bytes) {
+  let crc = 0xffff;
+  for (const b of bytes) {
+    crc ^= b;
+    for (let bit=0; bit<8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xa001 : 0);
   }
-  const trailing = [0xa5, 0x5a, 1, 5, 0, 2, 1, 0x21, 0, 0];
-  if (bytes.length === 27 && trailing.every((value, i) => bytes[17+i] === value)) {
-    bytes = bytes.slice(0,17);
+  return crc;
+}
+
+export function batteryQuery() {
+  const frame = [0xa5,0x5a,2,5,0,0];
+  const crc = crc16(frame);
+  return Uint8Array.from([...frame,crc >>> 8,crc & 255]);
+}
+
+export function splitDot(bytes) {
+  let battery=null, weight=null;
+  const unknown={battery:null, weight:bytes};
+  for (let i=0; i<bytes.length;) {
+    if (bytes[i]!==165 || bytes[i+1]!==90 || i+8>bytes.length) return unknown;
+    const len=bytes[i+4]*256+bytes[i+5]+8;
+    if (i+len>bytes.length) return unknown;
+    const frame=bytes.slice(i,i+len);
+    if (frame[3]===5 && len===10 && (frame[2]===1 || frame[2]===2)) {
+      const crc=frame[8]*256+frame[9];
+      if (frame[7]<=100 && (!crc || crc===crc16(frame.slice(0,8)))) battery=frame[7];
+    } else if (frame[2]===1 && frame[3]===1 && len===17) {
+      weight=frame;
+    } else return unknown;
+    i+=len;
   }
+  return {battery,weight};
+}
+
+export function referenceGrams(packet) {
+  const bytes=packet.length===17 ? packet : splitDot(packet).weight;
+  if (!bytes) return null;
   const prefix = [0xa5, 0x5a, 1, 1, 0, 9];
   if (bytes.length !== 17 || prefix.some((value, i) => bytes[i] !== value)) return null;
   if (bytes.slice(12).some(value => value !== 0)) return null;

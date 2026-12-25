@@ -13,7 +13,7 @@ test("実測通知の負値を暫定換算し、後置データも処理する",
   assert.equal(read("A55A01010009FFFFFFD600000000000000A55A0105000201210000"), empty);
   // 合成した範囲外・未知形式
   assert.equal(read("A55A01010009FFFFFFD400000000000000"), null);
-  assert.equal(read("A55A01010009FFFFFFD600000000000000A55A0105000201220000"), null);
+  assert.equal(read("A55A01010009FFFFFFD600000000000000A55A0105000201220000"), -4.2);
 });
 
 test("注湯中の補助バイトが変化しても重量を表示し、未対応形式を除外する", () => {
@@ -79,4 +79,24 @@ test("CSVにデータ種別と既知重量を明示する", () => {
 
 test("経過時間を秒で表示する", () => {
   assert.equal(formatElapsed(1234), "1.234 s");
+});
+
+import { splitDot } from "../ble-utils.js";
+test("実測の電池通知を重量の前後から分離",()=>{
+  const parse=hex=>splitDot([...Buffer.from(hex,"hex")]);
+  const a=parse("A55A0105000201270000A55A010100090000062800000000000000");
+  assert.equal(a.battery,39);
+  assert.equal(referenceGrams(a.weight),157.6);
+  const b=parse("A55A01010009FFFFFFD600000000000000A55A0105000201210000");
+  assert.equal(b.battery,33);
+  assert.equal(referenceGrams(b.weight),-4.2);
+});
+test("合成の電池通知、読取応答、範囲外と破損",()=>{
+  for(const op of [1,2]) for(const level of [0,1,20,34,100,101,255]){
+    const bytes=[165,90,op,5,0,2,1,level,0,0];
+    assert.deepEqual(splitDot(bytes),{battery:level<=100?level:null,weight:null});
+    assert.equal(splitDot(bytes.slice(0,9)).battery,null);
+    bytes[9]=1;
+    assert.equal(splitDot(bytes).battery,null);
+  }
 });

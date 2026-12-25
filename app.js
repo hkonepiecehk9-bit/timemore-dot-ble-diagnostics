@@ -1,10 +1,10 @@
-import { updateTarget } from "./target.js?v=19";
+import { updateTarget } from "./target.js?v=20";
 import { curve } from "./curve.js?v=17";
 import { precisionReading } from "./precision.js?v=15";
 import { capture } from "./capture.js?v=6";
 import {
   SERVICE_UUID,
-  NOTIFY_UUID,
+  NOTIFY_UUID, SECONDARY_UUID, batteryQuery, splitDot,
   dataViewToBytes,
   bytesToHex,
   bytesToDecimal,
@@ -13,7 +13,7 @@ import {
   referenceGrams,
   createFlowMeter,
   MAX_TENTHS,
-} from "./ble-utils.js?v=13";
+} from "./ble-utils.js?v=20";
 
 const flow = createFlowMeter();
 const rateDisplay = document.querySelector("#rateDisplay");
@@ -345,9 +345,31 @@ elements.cancelLabelButton.addEventListener("click", () => clearPendingLabel());
 elements.exportButton.addEventListener("click", exportCsv);
 elements.clearButton.addEventListener("click", clearLogs);
 
+const battery = document.querySelector("#battery");
+const batteryTime = document.querySelector("#batteryTime");
+function showBattery(level, connected=true) {
+  const low=level!=null && level<=20;
+  battery.textContent="Dot 電池 "+(level==null ? (connected?"受信待ち":"—") : level+"%");
+  battery.style.color=low?"var(--danger)":"var(--ink)";
+  document.querySelector("#batteryLow").hidden=!low;
+  batteryTime.textContent=level==null ? "電池情報なし" : "電池情報の受信 "+new Date().toLocaleTimeString("ja-JP");
+}
+
+async function requestBattery(service,source) {
+  try {
+    const channel=await service.getCharacteristic(SECONDARY_UUID);
+    if (source!==notifyCharacteristic) return;
+    const send=channel.writeValueWithoutResponse ?? channel.writeValue;
+    if (send) await send.call(channel,batteryQuery());
+  } catch {
+    // 問い合わせ非対応時もFFF1の自発通知を待ち、抽出は継続。
+  }
+}
+
 async function connect(previous) {
   if (!hasWebBluetooth) return;
 
+  showBattery(null);
   setConnectionState("connecting");
   setStatus("デバイス選択画面で TIMEMORE_Dot を選んでください。");
 
@@ -370,6 +392,7 @@ async function connect(previous) {
     setConnectionState("connected");
     setStatus("FFF1の通知待ちです。");
     watchNotifications();
+    void requestBattery(service,notifyCharacteristic);
   } catch (error) {
     console.error(error);
     cleanConnectionReferences();
@@ -393,6 +416,7 @@ function handleDisconnected() {
 }
 
 function cleanConnectionReferences() {
+  showBattery(null,false);
   notifyCharacteristic?.removeEventListener("characteristicvaluechanged", handleNotification);
   bluetoothDevice?.removeEventListener("gattserverdisconnected", handleDisconnected);
   if (bluetoothDevice?.gatt?.connected) bluetoothDevice.gatt.disconnect();
@@ -404,8 +428,15 @@ function cleanConnectionReferences() {
 function handleNotification(event) {
   const dataView = event.target.value;
   const bytes = dataViewToBytes(dataView);
-  const grams = referenceGrams(bytes);
   const timestamp = performance.now();
+  const packet = splitDot(bytes);
+  if (packet.battery!=null) showBattery(packet.battery);
+  if (packet.weight) handleWeight(packet.weight,timestamp);
+  logNotification(event,bytes,timestamp,!!packet.weight);
+}
+
+function handleWeight(bytes,timestamp) {
+  const grams = referenceGrams(bytes);
   gross = grams === null ? null : Math.round(grams * 10);
   if (gross === null) {
     document.querySelector("#lastRejected").textContent = "判定不能 #" + (logs.length + 1) + " " + bytesToHex(bytes);
@@ -434,9 +465,12 @@ function handleNotification(event) {
     setStatus("FFF1の通知を受信中です。");
   }
   watchNotifications();
+}
+
+function logNotification(event,bytes,timestamp,hasWeight) {
   const now = new Date();
 
-  const label = pendingLabel?.row && timestamp < pendingLabel.next ? null : pendingLabel;
+  const label = !hasWeight || (pendingLabel?.row && timestamp < pendingLabel.next) ? null : pendingLabel;
   const entry = {
     sequence: logs.length + 1,
     receivedAtIso: now.toISOString(),
