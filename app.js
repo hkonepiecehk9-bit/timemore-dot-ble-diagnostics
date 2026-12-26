@@ -1,4 +1,4 @@
-import { updateTarget } from "./target.js?v=24";
+import { updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=25";
 import { curve } from "./curve.js?v=23";
 import { precisionReading } from "./precision.js?v=24";
 import { capture } from "./capture.js?v=6";
@@ -166,6 +166,7 @@ function setWaiting(wait, message) {
 autoPour.onclick = () => {
   if (armed) return setWaiting(false, "待機を解除しました。Tareは維持します。");
   if (gross == null || started !== null || accumulated > 0) return;
+  prepareSound();
   performTare(true);
 };
 function detectPour(now, point) {
@@ -276,6 +277,7 @@ function startClock(time) {
 }
 toggleClock.onclick = () => {
   if (started === null) {
+    prepareSound();
     startClock(performance.now());
   } else {
     accumulated += performance.now() - started;
@@ -291,6 +293,7 @@ toggleClock.onclick = () => {
 resetClock.onclick = () => {
   releaseResult();
   accumulated = 0;
+  resetAlert();
   curve.reset();
   setWaiting(false, "器具と粉を載せてから、注湯待ちにできます。");
   paintClock();
@@ -600,6 +603,7 @@ function handleWeight(sample,timestamp) {
     point.source = point.dot != null ? "Dot 本体" : point.rate != null ? "アプリ予備" : "";
     curve.live(point);
     detectPour(timestamp, point);
+    if (started !== null && offset !== null) checkAlert(gross-offset);
     if (started !== null) recordPoint({...point, ms:accumulated + timestamp - started});
     if (!held) displayFlow(point);
   }

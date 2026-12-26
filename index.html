@@ -61,6 +61,11 @@
           <progress id="pourProgress" aria-label="注湯進捗" max="100" value="0"></progress>
           <div class="targetLine"><strong id="remaining"></strong><span id="liveRatio"></span></div>
           <p id="limitWarning" role="status" hidden></p>
+          <div class="targetLine" style="align-items:center;margin-top:8px">
+            <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="goalSound" checked style="width:20px;height:20px;accent-color:var(--success)">目標到達音</label>
+            <button id="previewSound" type="button" class="button button-secondary" style="padding:6px 14px">試聴</button>
+          </div>
+          <small id="soundStatus" role="status"></small>
           <details id="targetEditor">
             <summary>目標設定　<span id="goalSummary"></span></summary>
             <form id="goalForm">
@@ -243,7 +248,7 @@
     </main>
 
     <footer>
-      <p>抽出検証版 <span id="appVersion">v0.17.0</span></p>
+      <p>抽出検証版 <span id="appVersion">v0.18.0</span></p>
     </footer>
 
     <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
@@ -259,6 +264,6 @@
       <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
       <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
     </dialog>
-    <script type="module" src="app.js?v=24"></script>
+    <script type="module" src="app.js?v=25"></script>
   </body>
 </html>

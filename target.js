@@ -96,3 +96,58 @@ el("goalForm").onsubmit=e=>{
 };
 loadForm();
 render();
+
+// 音声の準備はユーザーの操作中に行う。描画や設定の保存では発音しない。
+const sound = el("goalSound"), status = el("soundStatus");
+const soundKey = "dot:goalSound:1";
+let audio, reached = false;
+try { sound.checked = localStorage.getItem(soundKey) !== "off"; } catch {}
+
+function soundError() {
+  status.textContent = "音を再生できません。試聴を押して確認してください。";
+}
+
+export async function prepareSound(preview = false) {
+  if (!preview && !sound.checked) return;
+  try {
+    if (!audio || audio.state === "closed") {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      audio = new Context();
+    }
+    if (audio.state !== "running") await audio.resume();
+    status.textContent = "";
+    if (preview) chime();
+  } catch { soundError(); }
+}
+
+function chime() {
+  if (audio?.state !== "running") return soundError();
+  try {
+    const tone = audio.createOscillator(), gain = audio.createGain();
+    const now = audio.currentTime;
+    tone.frequency.value = 880;
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(0.23,now+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+0.65);
+    tone.connect(gain);
+    gain.connect(audio.destination);
+    tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+    tone.start(now);
+    tone.stop(now+0.66);
+  } catch { soundError(); }
+}
+
+el("previewSound").onclick = () => prepareSound(true);
+sound.onchange = () => {
+  status.textContent = "";
+  if (sound.checked) prepareSound();
+  try { localStorage.setItem(soundKey,sound.checked ? "on" : "off"); }
+  catch { status.textContent = "音の設定は今回のみ有効です。"; }
+};
+
+export function resetAlert() { reached = false; }
+export function checkAlert(netTenths) {
+  if (reached || netTenths < goal.target) return;
+  reached = true;
+  if (sound.checked) chime();
+}
