@@ -12,7 +12,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  const c=new EventTarget(); c.startNotifications=async()=>{};
  const d=new EventTarget();d.name="TIMEMORE_Dot";d.gatt={connect:async()=>({getPrimaryService:async()=>({getCharacteristic:async()=>c})})};
  Object.defineProperty(navigator,"bluetooth",{value:{requestDevice:async()=>d}});
- window.emit=n=>{c.value=new DataView(Uint8Array.from([165,90,1,1,0,9,0,0,n>>8,n&255,0,0,0,0,0,0,0]).buffer);c.dispatchEvent(new Event("characteristicvaluechanged"))};
+ window.emit=(n,rate=0)=>{c.value=new DataView(Uint8Array.from([165,90,1,1,0,9,0,0,n>>8,n&255,rate>>8,rate&255,0,0,0,0,0]).buffer);c.dispatchEvent(new Event("characteristicvaluechanged"))};
  });
  await p.goto("https://localhost/");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
@@ -48,7 +48,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    window.pours=setInterval(()=>{
      i++;
      const water=Math.min(500,i*10)+Math.min(2500,Math.max(0,i-350)*10);
-     window.emit(6500+water);
+     window.emit(6500+water,(i<=50 || (i>350 && i<=600))?100:0);
    },100);
  });
  for(const [delta,weight,time] of [[5000,"50.0","00:04.9"],[30000,"50.0","00:34.9"],[12500,"175.0","00:47.4"],[12500,"300.0","00:59.9"],[120000,"300.0","02:59.9"]]){

@@ -7,6 +7,8 @@ const points = [];
 let livePoint=null;
 const field=id=>document.getElementById(id);
 const copy=field("copyFlows");
+const details=field("compareDetails");
+details.addEventListener("toggle",draw);
 const fmt=n=>n==null?"—":n.toFixed(1);
 const diff=p=>p?.dot==null || p.rate==null ? null : p.dot-p.rate;
 const usable=p=>diff(p)!=null && Math.max(p.dot,p.rate)>0 && Math.max(p.dot,p.rate)<=30;
@@ -82,17 +84,17 @@ function draw() {
   const middle = Math.round(h*.53);
   const rows = [
     ["weight","重量","g","#186857",32,middle-10,low,high],
-    ["rate","流速比較（上限30）","g/s","#ae5117",middle+28,h-26,0,peak]
+    ["main","流速（上限30）","g/s","#245da5",middle+28,h-26,0,peak]
   ];
   for (const [key,label,unit,color,top,bottom,min,max] of rows) {
     const y = v => bottom-(bottom-top)*(v-min)/(max-min);
     const val = focus?.[key];
     text(label,2,top-14,"left",color,true);
-    text((key==="rate"?"アプリ ":"")+fmt(val)+" "+unit,w-2,top-14,"right",color,true);
+    text((key==="main" && focus?.source ? (focus.dot==null?"予備 ":"Dot "):"")+fmt(val)+" "+unit,w-2,top-14,"right",color,true);
     for (let i=0;i<=3;i++) {
       const a=x(step*i);
       rule(a,top,a,bottom,"#efeae2");
-      if (key==="rate") text(time(step*i),a,h-6,"center");
+      if (key==="main") text(time(step*i),a,h-6,"center");
     }
     for (const v of [min,min<0?0:max/2,max]) {
       rule(left,y(v),end,y(v));
@@ -111,16 +113,30 @@ function draw() {
       ctx.strokeStyle=ink; ctx.lineWidth=2.3; ctx.lineJoin="round"; ctx.stroke();
       ctx.setLineDash([]);
     }
-    series(key,color,false);
-    if(key==="rate") series("dot","#245da5",true);
+    if (key==="weight") series(key,color,false);
+    else {
+      series("dot","#245da5",false);
+      if (details.open) series("rate","#ae5117",true);
+      else {
+        // Connect fallback points to adjacent samples without bridging missing measurements.
+        ctx.beginPath();
+        ctx.setLineDash([5,4]);
+        for (let i=1;i<points.length;i++) {
+          const a=points[i-1], b=points[i];
+          if (b.gap || (a.dot!=null && b.dot!=null) || a.main==null || b.main==null || a.main>max || b.main>max) continue;
+          ctx.moveTo(x(a.ms),y(a.main)); ctx.lineTo(x(b.ms),y(b.main));
+        }
+        ctx.strokeStyle="#ae5117"; ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
     if (selected) rule(x(selected.ms),top,x(selected.ms),bottom,color);
     if (val!=null && val<=max) {
       ctx.beginPath(); ctx.arc(x(focus.ms),y(val),3.5,0,2*Math.PI);
-      ctx.fillStyle=color; ctx.fill();
+      ctx.fillStyle=key==="main" && focus.dot==null ? "#ae5117" : color; ctx.fill();
     }
   }
   if (focus) {
-    const desc = time(focus.ms)+"."+Math.floor(focus.ms%1000/100)+"　"+focus.weight.toFixed(1)+" g　"+(focus.rate?.toFixed(1) ?? "—")+" g/s";
+    const desc = time(focus.ms)+"."+Math.floor(focus.ms%1000/100)+"　"+focus.weight.toFixed(1)+" g　"+(focus.main?.toFixed(1) ?? "—")+" g/s "+focus.source;
     canvas.setAttribute("aria-label",desc);
     note.textContent = selected ? desc : running ?
       (duration-last.ms>500 ? "受信待ち · 最終記録 "+desc : "タイマーに連動して記録中。欠測区間は空白になります。") :

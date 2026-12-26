@@ -241,7 +241,11 @@ footer { padding: 22px 2px calc(24px + env(safe-area-inset-bottom)); color: var(
 .dotLine {color:#245da5}
 .appLine {color:#ae5117}
 .dotLine::before,.appLine::before {content:"";display:inline-block;width:14px;vertical-align:middle;border-top:3px dashed;margin-right:4px}
-.appLine::before {border-top-style:solid}
+.dotLine::before {border-top-style:solid}
+#rateDisplay {font-variant-numeric:tabular-nums;font-size:1.18rem}
+#rateSource {font-size:.82rem;font-weight:700;color:#245da5}
+#rateSource.backup {color:#ae5117}
+.flowCompare {margin-top:10px}
 #flowStatus {font-size:.82rem;margin:6px 0;color:var(--coffee)}
 #flowStats {font-weight:700;color:var(--ink)}
 #compareDetails summary {cursor:pointer;color:var(--coffee);font-weight:700}

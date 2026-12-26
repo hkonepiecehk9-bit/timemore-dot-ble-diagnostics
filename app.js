@@ -1,5 +1,5 @@
 import { updateTarget } from "./target.js?v=21";
-import { curve } from "./curve.js?v=22";
+import { curve } from "./curve.js?v=23";
 import { precisionReading } from "./precision.js?v=15";
 import { capture } from "./capture.js?v=6";
 import {
@@ -17,6 +17,13 @@ import {
 
 const flow = createFlowMeter();
 const rateDisplay = document.querySelector("#rateDisplay");
+
+const rateSource = document.querySelector("#rateSource");
+function displayFlow(point) {
+  rateDisplay.textContent = point?.main == null ? "—" : point.main.toFixed(1)+" g/s";
+  rateSource.textContent = point?.source ?? "";
+  rateSource.classList.toggle("backup", point?.source==="アプリ予備");
+}
 
 const weightDisplay = document.querySelector("#weightDisplay");
 const tare = document.querySelector("#tare");
@@ -67,7 +74,7 @@ function releaseResult() {
   if (!held) return;
   held=null;
   flow(0,null);
-  rateDisplay.textContent="—";
+  displayFlow(null);
   showWeight();
 }
 let expiry;
@@ -112,7 +119,7 @@ function showWeight(empty = "—") {
     tare.disabled=untare.disabled=autoPour.disabled=true;
     document.querySelector("#weightLabel").textContent="自動停止時の重量";
     weightDisplay.textContent=held.weight.toFixed(1)+" g";
-    rateDisplay.textContent=held.rate==null?"—":held.rate.toFixed(1)+" g/s";
+    displayFlow(held);
     return;
   }
   tare.disabled = gross === null;
@@ -135,7 +142,7 @@ function rejectWeight(message="判定範囲外") {
   endHold();
   lastValid = -Infinity;
   flow(0, null);
-  rateDisplay.textContent = "—";
+  displayFlow(null);
   showWeight(message);
 }
 function clearReading() {
@@ -147,7 +154,7 @@ function clearReading() {
   lastValid = -Infinity;
   clearTimeout(expiry);
   gross = null;
-  rateDisplay.textContent = "—";
+  displayFlow(null);
   flow(0, null);
   showWeight();
 }
@@ -155,7 +162,7 @@ tare.onclick = () => {
   if (gross === null) return;
   if (armed) setWaiting(false, "待機を解除しました。");
   flow(0,null);
-  rateDisplay.textContent = "—";
+  displayFlow(null);
   resetLift();
   curve.live(null);
   curve.breakLine();
@@ -506,10 +513,13 @@ function handleWeight(sample,timestamp) {
     showWeight();
     const rate = flow(timestamp, grams);
     const point = {dot:sample.flow, weight:(gross - (offset ?? 0))/10, rate:rate == null ? null : Math.max(0,rate)};
+    // 0 g/s is a valid device reading. Keep both original values for comparisons.
+    point.main = point.dot ?? point.rate;
+    point.source = point.dot != null ? "Dot 本体" : point.rate != null ? "アプリ予備" : "";
     curve.live(point);
     detectPour(timestamp, point);
     if (started !== null) recordPoint({...point, ms:accumulated + timestamp - started});
-    if (!held) rateDisplay.textContent = rate == null ? "—" : Math.max(0, rate).toFixed(1) + " g/s";
+    if (!held) displayFlow(point);
   }
   if (online && waitingForData) {
     waitingForData = false;
