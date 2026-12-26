@@ -50,13 +50,26 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  assert.ok(await p.isDisabled("#autoPour"));
  await ack(1);
  await emit(0);
+ assert.equal(await read("clock"),"3");
+ assert.ok(await p.isDisabled("#toggleClock"));
+ for(const value of ["2","1","00:00.0"]){
+   await p.clock.runFor(1000);await emit(0);
+   assert.equal(await read("clock"),value);
+ }
  assert.match(await read("pourHint"),/注湯待ち/);
  await emit(10);await p.clock.runFor(220);await emit(25);
  assert.equal(await read("toggleClock"),"一時停止");
  assert.equal(await read("weightDisplay"),"2.5 g");
  await press("toggleClock");await press("resetClock");
  await press("autoPour");
+ await ack(1);await emit(0);
+ await press("autoPour");
+ assert.equal(await read("clock"),"00:00.0");
+ await press("autoPour");await ack(1);await emit(0);
  await press("disconnectButton");
+ await p.clock.runFor(3200);
+ assert.equal(await read("clock"),"00:00.0");
+ assert.doesNotMatch(await read("pourHint"),/注湯待ち/);
  assert.equal(await p.isDisabled("#tareMode"),false);
  assert.equal(await read("weightDisplay"),"—");
  assert.deepEqual(errors,[]);

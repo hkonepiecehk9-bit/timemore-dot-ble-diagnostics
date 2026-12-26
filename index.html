@@ -9,7 +9,7 @@
       content="TIMEMORE Black Mirror DotのBLE通知を記録し、既知重量と照合する通信診断ツール"
     />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=24" />
+    <link rel="stylesheet" href="styles.css?v=26" />
     <title>Dot 抽出スケール</title>
   </head>
   <body>
@@ -34,7 +34,11 @@
           <div><dt>Service</dt><dd><code>FFF0</code></dd></div>
           <div><dt>Notify</dt><dd><code>FFF1</code></dd></div>
           <div><dt>Web Bluetooth</dt><dd id="bluetoothSupport">確認中</dd></div>
-        </dl></details>
+        </dl>
+          <p id="dotReading">本体データ待ち</p>
+          <p id="dotInfo">単位未確認（g前提）</p>
+          <code id="lastRejected" style="overflow-wrap:anywhere"></code>
+        </details>
         <p id="statusMessage" class="status-message" role="status" aria-live="polite">
           接続待ちです。
         </p>
@@ -84,6 +88,7 @@
         <p id="tareResult" role="status" style="font-size:.85rem;color:var(--coffee)"></p>
         <button id="autoPour" class="button button-primary" disabled>Tareして注湯を待つ</button>
         <p class="status-message" id="pourHint" role="status">器具と粉を載せてから押すと、注ぎ始めにタイマーが動きます。</p>
+        <label style="display:flex;align-items:center"><input id="countdownEnabled" type="checkbox" checked style="width:22px;accent-color:var(--success)">注湯前の3秒カウントダウン</label>
         <label style="display:flex;align-items:center"><input type="checkbox" id="stopOnLift" style="width:22px;accent-color:var(--success)">取り外しで自動停止（試験版）</label>
         <button id="retry" class="button button-primary" hidden>通知停止・再接続</button>
       </section>
@@ -107,163 +112,13 @@
           <textarea id="flowText" aria-label="流速比較CSV" hidden readonly rows="5" style="width:100%;font-size:16px"></textarea>
         </details>
       </section>
-      <section class="card">
-        <h2>注湯の通信記録</h2>
-        <p class="supporting">注ぐ少し前に開始し、注ぎ終えて約5秒後に終了します。最新の1回をこのブラウザに自動保存します。</p>
-        <div class="button-row">
-          <button class="button button-primary" id="beginRun" disabled>計測開始</button>
-          <button class="button button-secondary" id="endRun" disabled>計測終了</button>
-          <button class="button button-primary" id="copyRun" disabled>解析用コピー</button>
-        </div>
-        <p id="runStatus" class="status-message"></p>
-        <p id="copyStatus" role="status"></p>
-        <textarea id="runText" hidden readonly aria-label="解析用テキスト" rows="5" style="width:100%;font-size:16px"></textarea>
-        <button id="forgetRun" class="button button-secondary" hidden>計測記録を削除</button>
-      </section>
-      <section class="card live-card" aria-labelledby="liveTitle">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">LATEST PACKET</p>
-            <h2 id="liveTitle">最新の通知</h2>
-          </div>
-          <span id="packetCount" class="counter">0 packets</span>
-        </div>
-        <p id="dotReading">本体データ待ち</p>
-        <p id="dotInfo" class="supporting">単位未確認（g前提）</p>
-        <output id="latestHex" class="hex-display" aria-label="最新の16進データ">通知待ち</output>
-        <div class="packet-meta">
-          <span>受信時刻: <strong id="latestTime">—</strong></span>
-          <span>長さ: <strong id="latestLength">—</strong></span>
-        </div>
-        <details>
-          <summary>10進バイト列と直近の判定不能データ</summary>
-          <code id="lastRejected" class="decimal-display">判定不能な通知なし</code>
-          <code id="latestDecimal" class="decimal-display">—</code>
-        </details>
-      </section>
-
-      <section class="card sheet" aria-labelledby="precisionTitle">
-        <div class="section-heading"><h2 id="precisionTitle">精度検証 P〜V</h2><strong id="progressPV"></strong></div>
-        <p class="supporting">各条件で同じ物を3台に順番に載せてください。毎回すべての秤から降ろし、ゼロを確認して載せ直します。単位はgです。</p>
-        <label>測定条件（目安）<select id="conditionPV" style="padding:10px;font-size:16px"></select></label>
-        <p class="supporting">毎回、Dotを空にして表示が落ち着いたら下のボタンを押します。精度検証には載せた後と空の時の差を使い、両方の値も保存します。負の表示は暫定換算です。</p>
-        <button id="zeroPV" class="button button-secondary" disabled>空のDotを記録</button>
-        <p id="livePV" class="status-message"></p>
-        <div id="trialsPV"></div>
-        <p class="supporting">差は各秤の値 − ITX-220。相対差はITX-220の値に対する割合です。</p>
-        <p id="storagePV" role="status"></p>
-        <div class="button-row">
-          <button class="button button-primary" id="copyPV">精度検証CSVをコピー</button>
-          <button class="button button-secondary" id="nextPV">次の条件へ</button>
-        </div>
-        <p id="feedbackPV" role="status"></p>
-        <textarea hidden readonly id="csvPV" aria-label="精度検証CSV" rows="5" style="width:100%;font-size:16px"></textarea>
-      </section>
-      <section class="card sheet" aria-labelledby="sheetTitle">
-        <div class="section-heading">
-          <h2 id="sheetTitle">測定チェックリスト</h2>
-          <strong id="completed">0 / 6 完了</strong>
-        </div>
-        <label>測定表
-          <select id="sheetChoice" style="font-size:16px;padding:10px;margin-bottom:10px">
-            <option value="high">高重量 J〜O</option>
-            <option value="standard">基本 ZERO1・A〜I・ZERO2</option>
-          </select>
-        </label>
-        <p id="highHint" class="supporting">容器込みの総重量を入力してください。上限は1,200 gです。「判定範囲外」でも通知を記録できます。</p>
-        <p class="supporting">別の秤で量ったものをDotに載せ、5秒待ってから実測値を入力し「記録」を押してください。3件の記録が終わるまで荷重を保ちます。</p>
-        <p id="sheetStatus" role="status">接続後に記録できます。</p>
-        <table class="measurements">
-          <thead><tr><th>対象</th><th>実測値 (g)</th><th>記録状況</th></tr></thead>
-          <tbody id="measureRows"></tbody>
-        </table>
-        <p class="supporting">再読み込みでログが消えます。終了時はCSV出力してください。</p>
-        <button id="sheetExport" class="button button-secondary" disabled>CSV出力</button>
-      </section>
-      <section class="card" aria-labelledby="labelTitle">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">MEASUREMENT LABEL</p>
-            <h2 id="labelTitle">既知重量を記録</h2>
-          </div>
-        </div>
-        <p class="supporting">
-          校正済み分銅などを載せて安定させ、既知重量を入力して「次の通知に記録」を押してください。記録完了が表示されるまで荷重を変えないでください。
-        </p>
-        <div class="form-grid">
-          <label>
-            既知重量（g）
-            <input id="knownWeight" type="number" min="0" max="1200" step="0.1" inputmode="decimal" placeholder="例: 100.0" />
-          </label>
-          <label>
-            メモ
-            <input id="measurementNote" type="text" maxlength="80" placeholder="例: 100 g分銅・安定後" />
-          </label>
-        </div>
-        <div class="button-row">
-          <button id="armLabelButton" class="button button-primary" type="button">次の通知に記録</button>
-          <button id="cancelLabelButton" class="button button-secondary" type="button" disabled>予約を解除</button>
-        </div>
-        <p id="labelStatus" class="status-message muted" aria-live="polite">ラベルは予約されていません。</p>
-      </section>
-
-      <section class="card" aria-labelledby="logTitle">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">CAPTURE LOG</p>
-            <h2 id="logTitle">通信ログ</h2>
-          </div>
-          <div class="compact-actions">
-            <button id="exportButton" class="button button-secondary" type="button" disabled>CSV出力</button>
-            <button id="clearButton" class="button button-danger" type="button" disabled>消去</button>
-          </div>
-        </div>
-        <p class="supporting">画面には最新100件、CSVには全件を出力します。</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>経過</th>
-                <th>HEX</th>
-                <th>既知重量</th>
-                <th>メモ</th>
-              </tr>
-            </thead>
-            <tbody id="logBody">
-              <tr id="emptyRow"><td colspan="5" class="empty-state">通知データはまだありません。</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="card caution-card" aria-labelledby="scopeTitle">
-        <h2 id="scopeTitle">現在の範囲</h2>
-        <ul>
-          <li>FFF1から受信した生データを、そのまま16進数と10進バイト列で記録します。</li>
-          <li>重量は7〜10バイト目を換算します。安定判定は手動です。</li>
-          <li>本体Tare後はマイナスの重量も表示します。本体Tareを戻すには、空の状態で本体Tareを再実行してください。</li>
-        </ul>
-      </section>
     </main>
 
     <footer>
-      <p>抽出検証版 <span id="appVersion">v0.18.0</span></p>
+      <p><span id="appVersion">v0.19.0</span></p>
     </footer>
 
-    <dialog id="csvPanel" style="width:min(92vw,540px);border:0;border-radius:16px">
-      <form method="dialog"><button class="button button-secondary" style="float:right">閉じる</button></form>
-      <h2>CSVを保存</h2>
-      <p id="csvCount"></p>
-      <div class="button-row">
-        <button class="button button-primary" id="shareCsv">共有して保存</button>
-        <a class="button button-secondary" id="downloadCsv" target="_blank" rel="noopener">ダウンロード</a>
-      </div>
-      <p id="csvMessage" role="status">共有先で「ファイルに保存」を選択。保存できない場合は下のCSVをコピーしてください。</p>
-      <label>出力範囲<select id="csvScope" style="font-size:16px;padding:10px"><option value="all">全通知</option><option value="marked">既知重量付きのみ</option></select></label>
-      <textarea id="csvText" aria-label="CSV本文" readonly rows="6" wrap="off" style="width:100%;font-size:16px;margin:12px 0"></textarea>
-      <button class="button button-secondary" id="copyCsv">CSVをコピー</button>
-    </dialog>
-    <script type="module" src="app.js?v=25"></script>
+
+    <script type="module" src="app.js?v=26"></script>
   </body>
 </html>

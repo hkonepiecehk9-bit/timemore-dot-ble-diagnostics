@@ -18,12 +18,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  });
  await p.goto("https://localhost/");
  await p.selectOption("#tareMode","app");
+ await p.uncheck("#countdownEnabled");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
 
 
  await p.clock.install();
  await p.reload();
  await p.selectOption("#tareMode","app");
+ await p.uncheck("#countdownEnabled");
  await click("connectButton");
  await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+500)));
  const sample=async(n,r)=>{
