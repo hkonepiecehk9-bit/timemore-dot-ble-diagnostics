@@ -15,7 +15,13 @@ function crc16(bytes) {
   return crc;
 }
 
-// v1.0.3 §3–5.4. Read only; never issue device setting commands.
+// v1.0.3 §5.7. Only this dedicated command can write to the scale.
+export function tareCommand() {
+  const frame=[0xa5,0x5a,3,0x0d,0,0];
+  const crc=crc16(frame);
+  return Uint8Array.from([...frame,crc >>> 8,crc & 255]);
+}
+
 export function readQuery(cmd) {
   if (![5,6].includes(cmd)) throw new RangeError("未対応の照会");
   const frame = [0xa5,0x5a,2,cmd,0,0];
@@ -45,7 +51,10 @@ export function decodeDot(bytes) {
       continue;
     }
     const info={op,cmd,crc:crc?"照合済み":"未検証（00 00）"};
-    if (cmd===1 && op===1 && size===9) {
+    if (cmd===0x0d && op===3) {
+      events.push(size===1 && frame[6]<=1 ? {...info,kind:"tare",success:frame[6]===1} :
+        {kind:"error",message:"Tare応答異常"});
+    } else if (cmd===1 && op===1 && size===9) {
       const tenths=view.getInt32(6), rate=view.getInt16(10), seconds=view.getUint16(12);
       const flag=frame[14];
       if(flag>1) {
@@ -79,8 +88,8 @@ export function splitDot(bytes) {
   return {battery,weight};
 }
 
-export function measuredGrams(sample) {
-  if (!sample || sample.overload || sample.tenths < -43 || sample.tenths>MAX_TENTHS) return null;
+export function measuredGrams(sample, allowNegativeRange=false) {
+  if (!sample || sample.overload || sample.tenths < (allowNegativeRange ? -MAX_TENTHS : -43) || sample.tenths>MAX_TENTHS) return null;
   return sample.tenths/10;
 }
 

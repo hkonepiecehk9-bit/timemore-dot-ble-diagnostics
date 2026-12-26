@@ -249,3 +249,6 @@ footer { padding: 22px 2px calc(24px + env(safe-area-inset-bottom)); color: var(
 #flowStatus {font-size:.82rem;margin:6px 0;color:var(--coffee)}
 #flowStats {font-weight:700;color:var(--ink)}
 #compareDetails summary {cursor:pointer;color:var(--coffee);font-weight:700}
+
+#tareResult:empty { display:none; }
+#tareResult { grid-column:1/-1; }

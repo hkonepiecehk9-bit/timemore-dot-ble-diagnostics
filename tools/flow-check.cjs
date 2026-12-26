@@ -17,11 +17,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  window.emit=n=>{c.value=new DataView(Uint8Array.from([165,90,1,1,0,9,0,0,n>>8,n&255,0,0,0,0,0,0,0]).buffer);c.dispatchEvent(new Event("characteristicvaluechanged"))};
  });
  await p.goto("https://localhost/");
+ await p.selectOption("#tareMode","app");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
 
 
  await p.clock.install();
  await p.reload();
+ await p.selectOption("#tareMode","app");
  await click("connectButton");
  await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+500)));
  const sample=async(n,r)=>{

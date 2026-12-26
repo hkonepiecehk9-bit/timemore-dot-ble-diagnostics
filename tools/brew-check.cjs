@@ -15,6 +15,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  window.emit=(n,rate=0)=>{c.value=new DataView(Uint8Array.from([165,90,1,1,0,9,0,0,n>>8,n&255,rate>>8,rate&255,0,0,0,0,0]).buffer);c.dispatchEvent(new Event("characteristicvaluechanged"))};
  });
  await p.goto("https://localhost/");
+ await p.selectOption("#tareMode","app");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
  await click("connectButton");await emit(1022);assert.equal(await read("weightDisplay"),"102.2 g");
  await click("autoPour");await emit(1023);await p.waitForTimeout(220);await emit(1022);assert.equal(await read("clock"),"00:00.0");
@@ -28,6 +29,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  // 合成通知を仮想時間で再生。器具と粉650 g、1投目50 g、2投目250 g。
  await p.clock.install();
  await p.reload();
+ await p.selectOption("#tareMode","app");
  await click("connectButton");
  await emit(6500);
  await click("autoPour");

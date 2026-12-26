@@ -126,3 +126,15 @@ test("合成通知の単位、タイマー状態、重量、末尾の電池を�
   assert.throws(()=>readQuery(0x19));
   assert.deepEqual([...readQuery(6)].slice(0,6),[165,90,2,6,0,0]);
 });
+
+import { tareCommand, measuredGrams } from "../ble-utils.js";
+test("本体Tareの送信と合成応答",()=>{
+  assert.equal(Buffer.from(tareCommand()).toString("hex"),"a55a030d000064d1");
+  const reply=n=>decodeDot([165,90,3,13,0,1,n,0,0])[0];
+  assert.equal(reply(1).success,true);
+  assert.equal(reply(0).success,false);
+  assert.equal(reply(2).kind,"error");
+  assert.equal(measuredGrams({tenths:-500}),null);
+  assert.equal(measuredGrams({tenths:-500},true),-50);
+  assert.equal(measuredGrams({tenths:-500,overload:true},true),null);
+});

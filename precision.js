@@ -108,7 +108,7 @@ zero.onclick = () => {
 
 function showLive() {
   zero.disabled = latest == null;
-  get("live").textContent = latest == null ? "風袋引きを解除し、Dotの受信を確認してください。" :
+  get("live").textContent = latest == null ? "アプリTareを解除し、Dotの受信を確認してください。" :
     baseline == null ? "Dot " + (latest / 10).toFixed(1) + " g · 空の状態を記録してください。" :
     "空 " + (baseline / 10).toFixed(1) + " g · 差 " + ((latest - baseline) / 10).toFixed(1) + " g · 載せて安定後に記録";
   for (const button of controls) button.disabled = baseline == null || latest == null || latest <= baseline;
