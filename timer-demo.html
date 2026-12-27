@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dot ｜ 円形タイマー体験版</title>
+<style>
+/* Standalone copy of the Dot scale so the demo can travel as one file. */
+:root {
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+  --paper:#f7f5ef; --ink:#172e29; --muted:#475d56; --line:#cbd7d0;
+  --accent:#11624e; --on:white; --blue:#215998; --orange:#923f0d;
+  --violet:#69439a; --border:#60736b; --halo:.14;
+  color-scheme:light;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",system-ui,sans-serif;
+}
+:root.dark {
+  color-scheme:dark;
+  --paper:#101a18; --ink:#fffaf1; --muted:#c1d1cb; --line:#425851;
+  --accent:#93e5bf; --on:#102821; --blue:#99cbff; --orange:#ffbe8b;
+  --violet:#d4b8ff; --border:#92ada2; --halo:.12;
+}
+* {box-sizing:border-box; min-width:0}
+body {
+  margin:0; color:var(--ink); background:var(--paper); font-size:1.0625rem;
+  font-variant-numeric:tabular-nums; line-height:1.45; overflow-wrap:anywhere;
+  padding:max(var(--s3),env(safe-area-inset-top)) max(var(--s5),env(safe-area-inset-right))
+    max(var(--s6),env(safe-area-inset-bottom)) max(var(--s5),env(safe-area-inset-left));
+}
+main {max-width:64rem; margin:auto; container-type:inline-size}
+h1,h2,p,figure {margin:0}
+h1 {font-size:2rem; letter-spacing:-.04em}
+h2 {font-size:1.25rem}
+button,select,input {font:inherit; margin:0; color:inherit; min-height:48px; cursor:pointer; accent-color:var(--accent)}
+button,select {background:transparent; border:1px solid var(--border); border-radius:12px; font-weight:650; padding:var(--s2) var(--s3)}
+button {color:var(--accent)}
+button:active {opacity:.73}
+:focus-visible {outline:3px solid var(--blue); outline-offset:3px}
+svg {display:block}
+header,.flex,.axes,.tools,.legend,.actions {display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap}
+header,.axes,.tools {justify-content:space-between}
+header {margin-bottom:var(--s3)}
+.tag {font-size:.875rem; color:var(--muted); border:1px solid var(--border); padding:0 var(--s2); border-radius:99px}
+#theme {border:0; display:flex; align-items:center; gap:var(--s2); font-size:.875rem; color:var(--ink)}
+.dark #moon,html:not(.dark) #sun {display:none}
+.stage {display:grid; gap:var(--s4); align-items:center; grid-template-columns:minmax(0,1fr)}
+.hero {text-align:center; container-type:inline-size}
+.dial {
+  position:relative; isolation:isolate; width:min(100%,23rem,max(17rem,44svh)); aspect-ratio:1;
+  margin:auto; display:grid; place-items:center; container-type:inline-size;
+}
+.dial>svg,.dial:before {position:absolute; inset:0; width:100%; height:100%; z-index:-1}
+.dial:before {content:""; background:radial-gradient(closest-side,var(--phase),transparent); opacity:var(--halo)}
+.face {text-align:center; width:84%; padding-block:var(--s5)}
+#phase {display:inline-block; border-radius:99px; padding:var(--s1) var(--s3); color:var(--on); background:var(--phase); font-weight:700}
+#left {font-size:clamp(2rem,24cqi,6rem); line-height:1.24; letter-spacing:-.05em; font-weight:750; display:block}
+#guide {font-size:clamp(1rem,5.6cqi,1.375rem); font-weight:650}
+#mass {font-size:clamp(2rem,16cqi,4rem); font-weight:750; line-height:1.2; letter-spacing:-.04em; margin-top:var(--s3)}
+#rest {color:var(--muted); font-weight:600}
+.data {display:grid; gap:var(--s4); grid-template-columns:minmax(0,1fr)}
+.stats {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); border-block:1px solid var(--line); padding-block:var(--s3); gap:var(--s2); text-align:center}
+.stats span,.axes,.legend,.note {font-size:.875rem; color:var(--muted)}
+.stats strong {display:block; font-size:clamp(1.5rem,8cqi,2.75rem); line-height:1.2}
+.actions button {min-height:56px; flex:1 1 5rem}
+#play {flex:2 1 8rem; background:var(--accent); color:var(--on); border-color:transparent; display:flex; align-items:center; justify-content:center; gap:var(--s2)}
+#play svg {flex:none}
+figure {order:2}
+.legend {margin-left:auto; gap:var(--s3)}
+.legend span:before {content:""; display:inline-block; vertical-align:middle; width:20px; margin-right:var(--s1); border-top:3px solid var(--accent)}
+.legend span+span:before {border-top:3px dashed var(--blue)}
+.plot {position:relative; margin-block:var(--s2); height:clamp(140px,25svh,248px)}
+.plot svg {width:100%; height:100%; overflow:visible}
+.axes {margin-block:var(--s2); font-size:.875rem}
+.controls {border-top:1px solid var(--line); margin-top:var(--s5); padding-top:var(--s4)}
+#seek {width:100%; display:block}
+.steps {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s2)}
+.steps button {flex:1 1 4rem; padding:var(--s1); font-size:.875rem; color:var(--muted)}
+.steps [aria-pressed=true] {border:2px solid var(--phase); color:var(--phase); text-decoration:underline; text-underline-offset:4px}
+.note {margin-top:var(--s3)}
+@container (min-width:40rem) {
+  .steps {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .stage {grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap:var(--s6)}
+  .data {border-left:1px solid var(--line); padding-left:var(--s6); gap:var(--s5)}
+  .stats {border-top:0; padding-top:0}
+  figure {order:0}
+  .dial {width:min(100%,26rem,max(16rem,55svh))}
+  .stats strong {font-size:clamp(1.5rem,4cqi,2.75rem)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #arc,#tip {transition:background-color .25s,color .25s,stroke .25s}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="flex"><h1>Dot</h1><b class="tag">デモ</b></div>
+  <button id="theme">
+    <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true">
+      <path id="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+      <g id="sun"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+    </svg><span id="themeText">ダークに切替</span>
+  </button>
+</header>
+<div class="stage">
+  <section class="hero" aria-label="抽出ガイド">
+    <div class="dial">
+      <svg viewBox="0 0 360 360" aria-hidden="true">
+        <circle cx="180" cy="180" r="170" fill="none" stroke="var(--phase)" stroke-opacity=".28" stroke-width="3"/>
+        <g id="marks" stroke="var(--muted)"></g>
+        <circle id="arc" cx="180" cy="180" r="170" transform="rotate(-90 180 180)" fill="none" stroke="var(--phase)" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/>
+        <circle id="tip" cx="180" cy="10" r="8" stroke-width="4" stroke="var(--phase)" fill="var(--paper)"/>
+      </svg>
+      <div class="face">
+        <span id="phase" role="status"></span>
+        <strong id="left" role="timer" aria-label="工程の残り時間"></strong>
+        <p id="guide"></p>
+      </div>
+    </div>
+    <p id="mass"><span id="grams"></span> g</p>
+    <p id="rest"></p>
+  </section>
+  <div class="data">
+    <div class="stats">
+      <div><span>経過時間</span><strong id="elapsed"></strong></div>
+      <div><span>流速</span><strong><span id="flow" style="font:inherit;color:inherit"></span> g/s</strong></div>
+    </div>
+    <figure>
+      <div class="flex"><h2>抽出曲線</h2><div class="legend"><span>重量</span><span>流速</span></div></div>
+      <div class="axes"><span>240 g</span><span>8 g/s</span></div>
+      <div class="plot">
+        <svg viewBox="0 0 480 200" preserveAspectRatio="none" role="img" aria-label="模擬注湯の累積重量は実線、流速は破線。下のスライダーで各時点の数値を確認できます。">
+          <path d="M0 0H480M0 50H480M0 100H480M0 150H480M0 200H480M0 0V200M120 0V200M240 0V200M360 0V200M480 0V200" stroke="var(--line)" fill="none"/>
+          <path id="weightLine" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/>
+          <path id="flowLine" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" fill="none"/>
+          <path id="cursor" stroke="var(--muted)" stroke-dasharray="3 4" d="M0 0V200"/>
+        </svg>
+      </div>
+      <div class="axes"><span>0:00</span><span>0:30</span><span>1:00</span><span>1:30</span><span>2:00</span></div>
+    </figure>
+    <div class="actions">
+      <button id="play"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path id="symbol" fill="currentColor"/></svg><span id="action"></span></button>
+      <button id="reset">リセット</button>
+    </div>
+  </div>
+</div>
+<section class="controls" aria-label="デモ操作">
+  <div class="tools"><label for="seek">工程を試す</label>
+    <label>再生速度 <select id="speed"><option value="1">等速</option><option value="5" selected>5倍</option><option value="10">10倍</option></select></label>
+  </div>
+  <input id="seek" type="range" min="0" max="120" step="0.1" value="0">
+  <div class="steps" id="steps"></div>
+  <p class="note">ダミーデータのみ · 全2分（5倍速で24秒）<br>工程をタップすると、その位置に移動します。スケールへの接続や記録の保存は行いません。</p>
+</section>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const phases = [
+  {name:'第1投',start:0,end:10,from:0,to:60,tone:'blue'},
+  {name:'蒸らし',start:10,end:30,from:60,to:60,tone:'orange',guide:'そのまま待つ'},
+  {name:'第2投',start:30,end:60,from:60,to:120,tone:'blue'},
+  {name:'第3投',start:60,end:90,from:120,to:240,tone:'blue'},
+  {name:'浸漬',start:90,end:120,from:240,to:240,tone:'violet',guide:'そのまま待つ'},
+  {name:'抽出完了',start:120,end:120,from:240,to:240,tone:'accent',guide:'できあがり'}
+];
+const total = phases.at(-1).start;
+const clock = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let time=0, running=false, last=0, frame, shown=null;
+function theme(dark) {
+  document.documentElement.classList.toggle('dark',dark);
+  el('themeText').textContent=dark?'ライトに切替':'ダークに切替';
+}
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+el('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+for(let i=0;i<60;i++){
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  const major=i%5===0;
+  for(const [key,value] of Object.entries({x1:180,x2:180,y1:19,y2:major?35:26,transform:'rotate('+i*6+' 180 180)','stroke-width':major?2:1,opacity:major?1:.6})) line.setAttribute(key,value);
+  el('marks').append(line);
+}
+for(const phase of phases) {
+  const button=document.createElement('button');
+  button.textContent=phase.name;
+  button.onclick=()=>jump(phase.start);
+  el('steps').append(button);
+}
+// Cosine ramps occupy the first and last fifth of each pour.
+// The analytic integral reaches the recipe target without per-frame drift.
+function sample(t) {
+  const p=phases.find(p=>t<p.end) || phases.at(-1);
+  if(p.from===p.to)return {p,rate:0,weight:p.from};
+  const duration=p.end-p.start, ramp=duration/5;
+  const peak=(p.to-p.from)/(duration-ramp);
+  const x=t-p.start, d=Math.min(x,duration-x);
+  if(d>=ramp) return {p,rate:peak,weight:p.from+peak*(x-ramp/2)};
+  const angle=Math.PI*d/ramp;
+  const volume=peak*(d-ramp*Math.sin(angle)/Math.PI)/2;
+  return {p,rate:peak*(1-Math.cos(angle))/2,weight:x<ramp?p.from+volume:p.to-volume};
+}
+function plot(t) {
+  let mass='M0 200', flow='M0 200';
+  for(let i=1;i<=Math.ceil(t*2);i++){
+    const instant=Math.min(i/2,t);
+    const point=sample(instant);
+    mass+=' L'+instant*4+' '+(200-point.weight*200/240).toFixed(2);
+    flow+=' L'+instant*4+' '+(200-point.rate*25).toFixed(2);
+  }
+  el('weightLine').setAttribute('d',mass);
+  el('flowLine').setAttribute('d',flow);
+  el('cursor').setAttribute('transform','translate('+t*4+' 0)');
+}
+function write(id,text) {
+  if(el(id).textContent!==text) el(id).textContent=text;
+}
+function render(){
+  const {p,rate,weight}=sample(time);
+  const done=time>=total;
+  if(shown!==p){
+    shown=p;
+    document.body.style.setProperty('--phase','var(--'+p.tone+')');
+    write('phase',p.name);
+    write('guide',p.guide || p.to+' g まで注ぐ');
+    Array.from(el('steps').children).forEach((button,i)=>button.setAttribute('aria-pressed',String(phases[i]===p)));
+  }
+  const progress=done?1:((motion.matches?Math.floor(time):time)-p.start)/(p.end-p.start);
+  el('arc').setAttribute('stroke-dashoffset',1-progress);
+  el('tip').setAttribute('transform','rotate('+progress*360+' 180 180)');
+  write('left',clock(Math.ceil(p.end-time)));
+  write('grams',weight.toFixed(1));
+  write('rest',done?'合計 240 g':p.to>p.from?'残り '+(p.to-weight).toFixed(1)+' g':p===phases[1]?'次は第2投':'注湯完了');
+  write('elapsed',clock(Math.floor(time)));
+  write('flow',rate.toFixed(1));
+  el('seek').value=time;
+  el('seek').setAttribute('aria-valuetext',p.name+' '+clock(Math.floor(time))+'、'+weight.toFixed(1)+' g、毎秒'+rate.toFixed(1)+' g');
+  plot(time);
+}
+function updateButton(){
+  write('action',running?'一時停止':time>=total?'もう一度':time?'再開':'開始');
+  el('symbol').setAttribute('d',running?'M3 2h4v14H3zM11 2h4v14h-4z':'M4 1L16 9L4 17Z');
+}
+function tick(now){
+  if(!running)return;
+  time=Math.min(total,time+Math.max(0,now-last)*Number(el('speed').value)/1000);
+  last=now;
+  render();
+  if(time>=total) setRunning(false);
+  else frame=requestAnimationFrame(tick);
+}
+function setRunning(value){
+  cancelAnimationFrame(frame);
+  running=value;
+  last=performance.now();
+  if(running) frame=requestAnimationFrame(tick);
+  updateButton();
+}
+function jump(t){
+  time=t;
+  if(t===total)setRunning(false);
+  last=performance.now();
+  render();
+  updateButton();
+}
+el('play').onclick=()=>{
+  if(time===total)jump(0);
+  setRunning(!running);
+};
+el('reset').onclick=()=>{setRunning(false);jump(0)};
+el('seek').oninput=e=>jump(e.target.valueAsNumber);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setRunning(false)});
+jump(0);
+</script>
+</body>
+</html>
