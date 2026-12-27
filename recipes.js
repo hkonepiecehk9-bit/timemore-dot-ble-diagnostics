@@ -1,3 +1,4 @@
+import {mountPours,validatePours,describePours} from "./pours.js?v=29";
 export function mountRecipes({calculate, currentGoal, applyGoal, configureFields, canApply}) {
   const panel = document.createElement("details");
   panel.id = "recipes";
@@ -48,6 +49,7 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
   const list = el("recipeList"), form = el("recipeForm"), fields = form.elements;
   const status = el("recipeStatus"), key = "dot:recipes:1";
   let recipes = [], editing = null, raw;
+  const plan=mountPours(form,preview);
   const optional = ["dripper","temp","grind","memo"];
   const selected = () => recipes.find(r=>r.id===list.value);
   const describe = g => "豆 "+g.beans+" g　／　目標 "+(g.target/10).toFixed(1)+" g　／　1 : "+
@@ -55,8 +57,8 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
   function render() {
     const item = selected(), goal = currentGoal();
     const active = recipes.find(r=>r.id===goal.recipeId);
-    el("recipeActive").textContent = active ? active.name + (["beans","method","value"].some(k=>active[k]!==goal[k]) ? "（変更前の目標）" : "") : recipes.length+" 件";
-    el("recipeInfo").textContent = item ? [describe(calculate(item)),item.dripper,
+    el("recipeActive").textContent = active ? active.name + (["beans","method","value"].some(k=>active[k]!==goal[k]) || JSON.stringify(active.pours??[])!==JSON.stringify(goal.pours??[]) ? "（変更前の設定）" : "") : recipes.length+" 件";
+    el("recipeInfo").textContent = item ? [describe(calculate(item)),describePours(item.pours??[]),item.dripper,
       item.temp && item.temp+" ℃",item.grind && "挽き目 "+item.grind,item.memo].filter(Boolean).join("\n") : "現在の豆量と目標から登録できます。";
     el("recipeActions").hidden = !item || !form.hidden;
     el("newRecipe").hidden = !form.hidden;
@@ -88,7 +90,7 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
   try {
     raw=localStorage.getItem(key);
     const data=raw===null ? [] : JSON.parse(raw);
-    if (!Array.isArray(data) || data.some(r=>!r || typeof r.name!=="string" || typeof r.id!=="string" || !calculate(r))) throw Error();
+    if (!Array.isArray(data) || data.some(r=>!r || typeof r.name!=="string" || typeof r.id!=="string" || !calculate(r) || validatePours(r.pours??[],calculate(r).target))) throw Error();
     recipes=data;
   } catch {
     status.textContent="保存データを読めません。上書き防止のため登録を停止しています。";
@@ -97,6 +99,7 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
   function preview() {
     const goal=calculate({method:fields.method.value,beans:fields.beans.valueAsNumber,value:fields.value.valueAsNumber});
     el("recipePreview").textContent=goal ? describe(goal) : "豆量と目標を確認してください。";
+    plan.read(goal?.target);
     return goal;
   }
   function open(item) {
@@ -108,6 +111,7 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
     fields.beans.value=g.beans;
     fields.value.value=g.value;
     for(const k of optional) fields[k].value=item?.[k] ?? "";
+    plan.load(g.pours??[]);
     form.hidden=false;
     status.textContent="";
     el("saveRecipe").textContent=item?"変更を保存":"登録する";
@@ -121,7 +125,7 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
     if (n>0 && d>0) fields.value.value=fields.method.value==="ratio"?(n/d).toFixed(2):(n*d).toFixed(1);
     preview();
   };
-  form.oninput=preview;
+  form.oninput=()=>{status.textContent="";preview();};
   el("newRecipe").onclick=()=>open(null);
   el("editRecipe").onclick=()=>open(selected());
   el("cancelRecipe").onclick=()=>{status.textContent="";refresh(list.value);};
@@ -132,6 +136,9 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
     if (!name || !g) {status.textContent="レシピ名と目標を確認してください。";return;}
     if(recipes.some(r=>r.id!==editing && r.name===name)) {status.textContent="同じ名前が登録されています。別の名前を入力してください。";return;}
     const item={id:editing ?? (crypto.randomUUID?.() ?? Date.now().toString(36)),name,method:g.method,beans:g.beans,value:g.value};
+    const {pours,error}=plan.read(g.target);
+    if (error) {status.textContent=error;el("pourTotal").scrollIntoView({block:"center"});return;}
+    item.pours=pours;
     for(const k of optional) item[k]=fields[k].value.trim();
     if (!store(editing ? recipes.map(r=>r.id===editing?item:r) : [...recipes,item])) return;
     refresh(item.id);
@@ -149,7 +156,7 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
     }
     const item=selected();
     if (!item) return;
-    applyGoal({...calculate(item),recipeId:item.id});
+    applyGoal({...calculate(item),recipeId:item.id,pours:item.pours??[]});
     status.textContent="";
     panel.open=false;
   };

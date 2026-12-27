@@ -1,4 +1,4 @@
-import { initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=28";
+import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=29";
 import { curve } from "./curve.js?v=23";
 import {
   SERVICE_UUID,
@@ -287,6 +287,7 @@ let ticker;
 function paintClock() {
   const elapsed = accumulated + (started === null ? 0 : performance.now() - started);
   curve.tick(elapsed);
+  updateGuide(elapsed);
   const ticks = Math.floor(elapsed / 100);
   const two = value => String(value).padStart(2, "0");
   curveTime.textContent = clock.textContent = two(Math.floor(ticks / 600)) + ":" + two(Math.floor(ticks / 10) % 60) + "." + ticks % 10;

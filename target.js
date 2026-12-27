@@ -1,4 +1,5 @@
-import { mountRecipes } from "./recipes.js?v=28";
+import {guideText,validatePours} from "./pours.js?v=29";
+import { mountRecipes } from "./recipes.js?v=29";
 import { MAX_TENTHS } from "./ble-utils.js?v=24";
 
 const el = id => document.getElementById(id);
@@ -65,6 +66,7 @@ export function updateTarget(gross,offset,heldWeight,deviceBase=0) {
 try {
   const saved=JSON.parse(localStorage.getItem(key)) ?? {};
   goal=calculate(saved);
+  if (goal && saved.pours && !validatePours(saved.pours,goal.target)) goal.pours=saved.pours;
   if (goal && typeof saved.recipeId==="string") goal.recipeId=saved.recipeId;
 } catch { /* 保存領域を使えない場合も初期設定で起動 */ }
 goal ??= calculate({method:"water",beans:15,value:230});
@@ -90,11 +92,26 @@ el("goalForm").onsubmit=e=>{
   applyGoal(draft);
 };
 let refreshRecipes;
+const guide=document.createElement("div");
+guide.id="pourGuide";
+guide.style.cssText="font-size:1rem;font-weight:650;line-height:1.6;padding:6px 0";
+el("pourProgress").after(guide);
+let lastSecond=-1;
+export function updateGuide(ms) {
+  const seconds=Math.floor(ms/1000);
+  if (lastSecond===seconds) return;
+  lastSecond=seconds;
+  guide.textContent=guideText(goal.pours,seconds);
+  guide.hidden=!guide.textContent;
+}
+updateGuide(0);
 export function initRecipes(canApply) {
   refreshRecipes=mountRecipes({calculate,currentGoal:()=>goal,applyGoal,configureFields:configure,canApply});
 }
 function applyGoal(draft) {
   goal=draft;
+  lastSecond=-1;
+  updateGuide(0);
   try {
     localStorage.setItem(key,JSON.stringify(goal));
     el("goalFeedback").textContent="";
