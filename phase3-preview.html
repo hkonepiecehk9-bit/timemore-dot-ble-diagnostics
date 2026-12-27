@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dot ｜ 抽出ノート｜Phase 3 試作</title>
+<style>
+/* Standalone copy of the Dot scale so the demo can travel as one file. */
+:root {
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+  --paper:#f7f5ef; --ink:#172e29; --muted:#475d56; --line:#cbd7d0;
+  --accent:#11624e; --on:white; --blue:#215998; --orange:#923f0d;
+  --violet:#69439a; --border:#60736b; --halo:.14;
+  color-scheme:light;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",system-ui,sans-serif;
+}
+:root.dark {
+  color-scheme:dark;
+  --paper:#101a18; --ink:#fffaf1; --muted:#c1d1cb; --line:#425851;
+  --accent:#93e5bf; --on:#102821; --blue:#99cbff; --orange:#ffbe8b;
+  --violet:#d4b8ff; --border:#92ada2; --halo:.12;
+}
+* {box-sizing:border-box; min-width:0}
+body {
+  margin:0; color:var(--ink); background:var(--paper); font-size:1.0625rem;
+  font-variant-numeric:tabular-nums; line-height:1.45; overflow-wrap:anywhere;
+  padding:max(var(--s3),env(safe-area-inset-top)) max(var(--s5),env(safe-area-inset-right))
+    max(var(--s6),env(safe-area-inset-bottom)) max(var(--s5),env(safe-area-inset-left));
+}
+main {max-width:64rem; margin:auto; container-type:inline-size}
+h1,h2,p,figure {margin:0}
+h1 {font-size:2rem; letter-spacing:-.04em}
+h2 {font-size:1.25rem}
+button,select,input {font:inherit; margin:0; color:inherit; min-height:48px; cursor:pointer; accent-color:var(--accent)}
+button,select {background:transparent; border:1px solid var(--border); border-radius:12px; font-weight:650; padding:var(--s2) var(--s3)}
+button {color:var(--accent)}
+button:active {opacity:.73}
+:focus-visible {outline:3px solid var(--blue); outline-offset:3px}
+svg {display:block}
+header,.flex,.axes,.tools,.legend,.actions {display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap}
+header,.axes,.tools {justify-content:space-between}
+header {margin-bottom:var(--s3)}
+.tag {font-size:.875rem; color:var(--muted); border:1px solid var(--border); padding:0 var(--s2); border-radius:99px}
+#theme {border:0; display:flex; align-items:center; gap:var(--s2); font-size:.875rem; color:var(--ink)}
+.dark #moon,html:not(.dark) #sun {display:none}
+.stage {display:grid; gap:var(--s4); align-items:center; grid-template-columns:minmax(0,1fr)}
+.hero {text-align:center; container-type:inline-size}
+.dial {
+  position:relative; isolation:isolate; width:min(100%,23rem,max(17rem,44svh)); aspect-ratio:1;
+  margin:auto; display:grid; place-items:center; container-type:inline-size;
+}
+.dial>svg,.dial:before {position:absolute; inset:0; width:100%; height:100%; z-index:-1}
+.dial:before {content:""; background:radial-gradient(closest-side,var(--phase),transparent); opacity:var(--halo)}
+.face {text-align:center; width:84%; padding-block:var(--s5)}
+#phase {display:inline-block; border-radius:99px; padding:var(--s1) var(--s3); color:var(--on); background:var(--phase); font-weight:700}
+#left {font-size:clamp(2rem,24cqi,6rem); line-height:1.24; letter-spacing:-.05em; font-weight:750; display:block}
+#guide {font-size:clamp(1rem,5.6cqi,1.375rem); font-weight:650}
+#mass {font-size:clamp(2rem,16cqi,4rem); font-weight:750; line-height:1.2; letter-spacing:-.04em; margin-top:var(--s3)}
+#rest {color:var(--muted); font-weight:600}
+.data {display:grid; gap:var(--s4); grid-template-columns:minmax(0,1fr)}
+.stats {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); border-block:1px solid var(--line); padding-block:var(--s3); gap:var(--s2); text-align:center}
+.stats span,.axes,.legend,.note {font-size:.875rem; color:var(--muted)}
+.stats strong {display:block; font-size:clamp(1.5rem,8cqi,2.75rem); line-height:1.2}
+.actions button {min-height:56px; flex:1 1 5rem}
+#play {flex:2 1 8rem; background:var(--accent); color:var(--on); border-color:transparent; display:flex; align-items:center; justify-content:center; gap:var(--s2)}
+#play svg {flex:none}
+figure {order:2}
+.legend {margin-left:auto; gap:var(--s3)}
+.legend span:before {content:""; display:inline-block; vertical-align:middle; width:20px; margin-right:var(--s1); border-top:3px solid var(--accent)}
+.legend span+span:before {border-top:3px dashed var(--blue)}
+.plot {position:relative; margin-block:var(--s2); height:clamp(140px,25svh,248px)}
+.plot svg {width:100%; height:100%; overflow:visible}
+.axes {margin-block:var(--s2); font-size:.875rem}
+.controls {border-top:1px solid var(--line); margin-top:var(--s5); padding-top:var(--s4)}
+#seek {width:100%; display:block}
+.steps {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s2)}
+.steps button {flex:1 1 4rem; padding:var(--s1); font-size:.875rem; color:var(--muted)}
+.steps [aria-pressed=true] {border:2px solid var(--phase); color:var(--phase); text-decoration:underline; text-underline-offset:4px}
+.note {margin-top:var(--s3)}
+@container (min-width:40rem) {
+  .steps {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .stage {grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap:var(--s6)}
+  .data {border-left:1px solid var(--line); padding-left:var(--s6); gap:var(--s5)}
+  .stats {border-top:0; padding-top:0}
+  figure {order:0}
+  .dial {width:min(100%,26rem,max(16rem,55svh))}
+  .stats strong {font-size:clamp(1.5rem,4cqi,2.75rem)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #arc,#tip {transition:background-color .25s,color .25s,stroke .25s}
+}
+[hidden]{display:none!important}
+nav,.bar{display:flex;gap:var(--s2);flex-wrap:wrap}
+nav{margin-bottom:var(--s4);border-block:1px solid var(--line);padding-block:var(--s2)}
+nav button{flex:1 1 4rem;border:0;padding:var(--s1);font-size:.94rem}
+nav button[aria-current],.cta{background:var(--accent);color:var(--on);border-color:transparent}
+#pages{max-width:52rem;margin:auto}
+.stack,.pair,.list,.editRow{display:grid;gap:var(--s3)}
+.stack{gap:var(--s4)}
+.pair,.list{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+.editRow{grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));align-items:end}
+.panel{border:1px solid var(--line);padding:var(--s4);border-radius:16px;align-content:start}
+.panel h3{margin:0;font-size:1.25rem}
+#pages label{display:grid;gap:var(--s1);font-size:.94rem;font-weight:600}
+#pages input,#pages select,textarea{background:var(--paper);border:1px solid var(--border);border-radius:12px;color:inherit;font:inherit;font-size:1.0625rem;padding:var(--s2);width:100%}
+#pages .bar>*{flex:1 1 7rem}
+.muted{color:var(--muted);font-size:.94rem}
+.big{font-size:clamp(1.5rem,6cqi,2.5rem);font-weight:700;letter-spacing:-.03em}
+#review{width:100%;margin-block:var(--s3)}
+#delta{text-align:center;font-size:.94rem;font-weight:600;color:var(--accent)}
+#caption{margin-bottom:var(--s2)}
+#notice{margin-bottom:var(--s3)}
+#notice:empty{display:none}
+#pages button{min-height:48px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="flex"><h1>Dot</h1><b class="tag">Phase 3 · 模擬</b></div>
+  <button id="theme">
+    <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true">
+      <path id="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+      <g id="sun"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+    </svg><span id="themeText">ダークに切替</span>
+  </button>
+</header>
+<nav aria-label="メニュー"></nav>
+<p id="notice" role="status"></p>
+<section id="pages"></section>
+<section id="sim" hidden>
+<p id="caption" class="muted"></p>
+<div class="stage">
+  <section class="hero" aria-label="抽出ガイド">
+    <div class="dial">
+      <svg viewBox="0 0 360 360" aria-hidden="true">
+        <circle cx="180" cy="180" r="170" fill="none" stroke="var(--phase)" stroke-opacity=".28" stroke-width="3"/>
+        <g id="marks" stroke="var(--muted)"></g>
+        <circle id="arc" cx="180" cy="180" r="170" transform="rotate(-90 180 180)" fill="none" stroke="var(--phase)" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/>
+        <circle id="tip" cx="180" cy="10" r="8" stroke-width="4" stroke="var(--phase)" fill="var(--paper)"/>
+      </svg>
+      <div class="face">
+        <span id="phase" role="status"></span>
+        <strong id="left" role="timer" aria-label="工程の残り時間"></strong>
+        <p id="guide"></p>
+      </div>
+    </div>
+    <p id="mass"><span id="grams"></span> g</p>
+    <p id="rest"></p><p id="delta"></p>
+  </section>
+  <div class="data">
+    <div class="stats">
+      <div><span>経過時間</span><strong id="elapsed"></strong></div>
+      <div><span>流速</span><strong><span id="flow" style="font:inherit;color:inherit"></span> g/s</strong></div>
+    </div>
+    <figure>
+      <div class="flex"><h2>抽出曲線</h2><div class="legend"><span>模擬重量</span><span>目標</span></div></div>
+      <div class="axes"><span id="ceiling"></span><span>累積注湯量</span></div>
+      <div class="plot">
+        <svg viewBox="0 0 480 200" preserveAspectRatio="none" role="img" aria-label="模擬注湯の累積重量は実線、目標は破線。下のスライダーで各時点の数値を確認できます。">
+          <path d="M0 0H480M0 50H480M0 100H480M0 150H480M0 200H480M0 0V200M120 0V200M240 0V200M360 0V200M480 0V200" stroke="var(--line)" fill="none"/>
+          <path id="weightLine" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/>
+          <path id="flowLine" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" fill="none"/>
+          <path id="cursor" stroke="var(--muted)" stroke-dasharray="3 4" d="M0 0V200"/>
+        </svg>
+      </div>
+      <div class="axes" id="times"></div>
+    </figure>
+    <div class="actions">
+      <button id="play"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path id="symbol" fill="currentColor"/></svg><span id="action"></span></button>
+      <button id="reset">リセット</button>
+    </div>
+  </div>
+</div>
+<button class="cta" id="review" hidden>結果を見て評価する</button>
+<section class="controls" aria-label="デモ操作">
+  <div class="tools"><label for="seek">工程を試す</label>
+    <label>再生速度 <select id="speed"><option value="1">等速</option><option value="5" selected>5倍</option><option value="10">10倍</option></select></label>
+  </div>
+  <input id="seek" type="range" min="0" max="120" step="0.1" value="0">
+  <div class="steps" id="steps"></div>
+  <p class="note">工程を選ぶとその時点に移動します。別画面に移ると一時停止します。</p>
+</section>
+</section>
+<p class="note">試作版 · すべて模擬データです。再読み込みで入力内容は消えます。BLE接続・外部送信なし。</p>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+let phases=[],total=0,goal=0;
+const clock = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let time=0, running=false, last=0, frame, shown=null;
+function theme(dark) {
+  document.documentElement.classList.toggle('dark',dark);
+  el('themeText').textContent=dark?'ライトに切替':'ダークに切替';
+}
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+el('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+for(let i=0;i<60;i++){
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  const major=i%5===0;
+  for(const [key,value] of Object.entries({x1:180,x2:180,y1:19,y2:major?35:26,transform:'rotate('+i*6+' 180 180)','stroke-width':major?2:1,opacity:major?1:.6})) line.setAttribute(key,value);
+  el('marks').append(line);
+}
+// Independent visual simulation. No scale readings or app modules.
+function sample(t) {
+  const p=phases.find(row=>t<row.end)||phases.at(-1);
+  const duration=p.end-p.start||1;
+  const progress=(t-p.start)/duration;
+  const target=p.from+(p.to-p.from)*progress;
+  const rate=(p.to-p.from)/duration;
+  const amplitude=.24;
+  const weight=target-amplitude*(p.to-p.from)*Math.sin(2*Math.PI*progress)/(2*Math.PI);
+  return {p,target,weight,rate:rate*(1-amplitude*Math.cos(2*Math.PI*progress))};
+}
+const x=t=>480*t/total;
+const y=g=>200-g*200/goal;
+function plot(t){
+  let path='M0 200';
+  for(let i=1;i<=Math.ceil(t*2);i++){
+    const at=Math.min(i/2,t);
+    path+=' L'+x(at)+' '+y(sample(at).weight);
+  }
+  el('weightLine').setAttribute('d',path);
+  el('cursor').setAttribute('transform','translate('+x(t)+' 0)');
+}
+function write(id,text) {
+  if(el(id).textContent!==text) el(id).textContent=text;
+}
+function render(){
+  const {p,rate,weight}=sample(time);
+  const done=time>=total;
+  if(shown!==p){
+    shown=p;
+    document.body.style.setProperty('--phase','var(--'+p.tone+')');
+    write('phase',p.name);
+    write('guide',p.guide || p.to+' g まで注ぐ');
+    Array.from(el('steps').children).forEach((button,i)=>button.setAttribute('aria-pressed',String(phases[i]===p)));
+  }
+  const progress=done?1:((motion.matches?Math.floor(time):time)-p.start)/(p.end-p.start);
+  el('arc').setAttribute('stroke-dashoffset',1-progress);
+  el('tip').setAttribute('transform','rotate('+progress*360+' 180 180)');
+  write('left',clock(Math.ceil(p.end-time)));
+  write('grams',weight.toFixed(1));
+  write('rest',done?'合計 '+goal+' g':p.to>p.from?'残り '+(p.to-weight).toFixed(1)+' g':'注湯済み '+p.to+' g');
+  const diff=+(weight-sample(time).target).toFixed(1);
+  write('delta','目標との差 '+(diff>0?'+':'')+diff.toFixed(1)+' g');
+  el('review').hidden=!done;
+  write('elapsed',clock(Math.floor(time)));
+  write('flow',rate.toFixed(1));
+  el('seek').value=time;
+  el('seek').setAttribute('aria-valuetext',p.name+' '+clock(Math.floor(time))+'、'+weight.toFixed(1)+' g、毎秒'+rate.toFixed(1)+' g');
+  plot(time);
+}
+function updateButton(){
+  write('action',running?'一時停止':time>=total?'もう一度':time?'再開':'開始');
+  el('symbol').setAttribute('d',running?'M3 2h4v14H3zM11 2h4v14h-4z':'M4 1L16 9L4 17Z');
+}
+function tick(now){
+  if(!running)return;
+  time=Math.min(total,time+Math.max(0,now-last)*Number(el('speed').value)/1000);
+  last=now;
+  render();
+  if(time>=total) setRunning(false);
+  else frame=requestAnimationFrame(tick);
+}
+function setRunning(value){
+  cancelAnimationFrame(frame);
+  running=value;
+  last=performance.now();
+  if(running) frame=requestAnimationFrame(tick);
+  updateButton();
+}
+function jump(t){
+  time=t;
+  if(t===total)setRunning(false);
+  last=performance.now();
+  render();
+  updateButton();
+}
+el('play').onclick=()=>{
+  if(time===total)jump(0);
+  setRunning(!running);
+};
+el('reset').onclick=()=>{setRunning(false);jump(0)};
+el('seek').oninput=e=>jump(e.target.valueAsNumber);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setRunning(false)});
+const recipes=[
+ {name:'朝のハンドドリップ',dose:15,finish:150,rows:[[0,15,45],[30,30,95],[75,35,100]]},
+ {name:'すっきり二投',dose:13,finish:120,rows:[[0,12,40],[35,45,150]]}
+];
+const beans=[{name:'エチオピア',roast:'浅煎り'},{name:'グアテマラ',roast:'中煎り'}];
+const logs=[];
+const pages=el('pages');
+let applied=structuredClone(recipes[0]),bean=0,session=null;
+const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const sum=r=>r.rows.reduce((n,row)=>n+row[2],0);
+const desc=r=>`豆 ${r.dose} g · 湯 ${sum(r)} g · ${r.rows.length}投 · ${clock(r.finish)}`;
+const menu=['抽出','レシピ','豆','履歴'];
+document.querySelector('nav').innerHTML=menu.map((name,i)=>`<button data-tab="${i}">${name}</button>`).join('');
+const nav=[...document.querySelectorAll('nav button')];
+nav.forEach((b,i)=>b.onclick=()=>[home,library,coffee,historyPage][i]());
+function screen(tab,title,html,message=''){
+  setRunning(false);
+  nav.forEach((b,i)=>i===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  pages.hidden=!title;
+  el('sim').hidden=!!title;
+  write('notice',message);
+  pages.innerHTML=title?`<div class="stack"><h2 tabindex="-1">${title}</h2>${html}</div>`:'';
+  const focus=title?pages.querySelector('h2'):el('caption');
+  focus.tabIndex=-1;
+  focus.focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function home(message=''){
+  const r=applied;
+  let cumulative=0;
+  screen(0,'抽出の準備',`
+  ${session?'<button id="back">前の模擬抽出に戻る</button>':''}
+  <div class="pair">
+    <div class="panel stack">
+      <div class="flex"><span class="tag">適用中</span><strong>${escape(r.name)}</strong></div>
+      <p class="big">${sum(r)} g <span class="muted">／ ${clock(r.finish)}</span></p>
+      <p>豆 ${r.dose} g　比率 1 : ${+(sum(r)/r.dose).toFixed(2)}</p>
+      <label>使用する豆<select id="bean">${beans.map((b,i)=>`<option value="${i}" ${i===bean?'selected':''}>${escape(b.name)} · ${b.roast}</option>`).join('')}</select></label>
+      <button id="choose">レシピを変更</button>
+    </div>
+    <div class="panel stack"><h3>注湯スケジュール</h3>
+    ${r.rows.map(([start,duration,grams],i)=>`<div class="tools"><strong>${clock(start)}　第${i+1}投</strong><span>+${grams} g</span><span class="muted">計 ${cumulative+=grams} g</span></div>`).join('')}
+    <div class="tools"><strong>${clock(r.finish)}　完了</strong></div>
+    <button class="cta" id="begin">${session?'新しく模擬抽出を開始':'模擬抽出を開始'}</button>
+    ${session?'<small>新しく開始すると前回の未記録の抽出を置き換えます。</small>':''}</div>
+  </div>`,message);
+  el('choose').onclick=()=>library();
+  el('bean').onchange=e=>bean=+e.target.value;
+  el('begin').onclick=start;
+  if(session)el('back').onclick=()=>screen(0);
+}
+function library(message=''){
+  screen(1,'レシピ',`<button id="newRecipe">＋ 新規レシピ</button><div class="list">${recipes.map((r,i)=>`
+    <article class="panel stack"><h3>${escape(r.name)}</h3><p>${desc(r)}</p>
+    <div class="bar"><button data-edit="${i}">編集</button><button class="cta" data-use="${i}">このレシピを使う</button></div></article>`).join('')}</div>`,message);
+  el('newRecipe').onclick=()=>editor(-1);
+  pages.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editor(+b.dataset.edit));
+  pages.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{
+    applied=structuredClone(recipes[+b.dataset.use]);
+    home('次の抽出に適用しました。');
+  });
+}
+function editor(index){
+  const r=recipes[index]||{...applied,name:''};
+  const number=(label,value,min,max,step=1)=>`<label>${label}<input type="number" min="${min}" max="${max}" step="${step}" required value="${value}"></label>`;
+  screen(1,index<0?'レシピを作成':'レシピを編集',`<form class="stack">
+    <label>レシピ名<input maxlength="36" value="${escape(r.name)}" required></label>
+    <div class="pair">${number('豆量（g）',r.dose,.1,100,.1)}${number('抽出終了（秒）',r.finish,1,900)}</div>
+    <p class="muted">開始は抽出開始からの秒数です。各投には今回注ぐ量を入力します。</p>
+    <div id="rows" class="stack"></div><button type="button" id="add">＋ 投を追加</button>
+    <strong id="summary" role="status"></strong>
+    <p id="error" role="alert"></p>
+    <div class="bar"><button type="button" id="cancel">キャンセル</button><button class="cta">レシピを保存</button></div>
+  </form>`);
+  const form=pages.querySelector('form');
+  const read=()=>[...el('rows').children].map(row=>[...row.querySelectorAll('input')].map(n=>+n.value));
+  function update(){
+    let amount=0;
+    read().forEach(([start,d,g],i)=>{
+      amount+=g;
+      el('rows').children[i].querySelector('b').textContent=`第${i+1}投　${clock(start)} から · 累計 ${+amount.toFixed(1)} g`;
+    });
+    write('summary','目標注湯量 '+amount+' g');
+    write('error','');
+  }
+  function add([start,d,g]){
+    const row=document.createElement('div');
+    row.className='panel stack';
+    row.innerHTML=`<div class="tools"><b></b><button type="button">削除</button></div><div class="editRow">${number('開始（秒）',start,0,899)}${number('注ぐ秒数',d,1,900)}${number('湯量（g）',g,1,999)}</div>`;
+    row.querySelector('button').onclick=()=>{
+      if(read().length===1)return write('error','最低1投は必要です。');
+      row.remove();update();
+    };
+    el('rows').append(row);update();
+  }
+  r.rows.forEach(add);
+  form.oninput=update;
+  el('add').onclick=()=>{
+    const [t,d]=read().at(-1);
+    add([t+d,15,50]);
+    el('rows').lastChild.querySelector('input').focus();
+  };
+  el('cancel').onclick=()=>library();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const [name,dose,finish]=form.querySelectorAll('input');
+    const rows=read();
+    if(!name.value.trim())return write('error','レシピ名を入力してください。');
+    if(rows[0][0]!==0)return write('error','第1投は0秒から開始してください。');
+    for(const [i,[t,d]] of rows.entries()){
+      if(t+d>(rows[i+1]?.[0]??+finish.value))return write('error',`第${i+1}投が次の開始時刻または終了時刻を超えています。`);
+    }
+    recipes[index<0?recipes.length:index]={name:name.value.trim(),dose:+dose.value,finish:+finish.value,rows};
+    library('保存しました。「このレシピを使う」で次の抽出に適用できます。');
+  };
+}
+function coffee(){
+  screen(2,'コーヒー豆',`<div class="list">${beans.map((b,i)=>`<article class="panel stack"><h3>${escape(b.name)}</h3><p>${b.roast}</p><button data-id="${i}">${i===bean?'選択中 · 準備に戻る':'この豆を使う'}</button></article>`).join('')}</div>
+  <form class="stack panel"><h3>豆を追加</h3><label>豆の名前<input required maxlength="40" id="newBean"></label><label>焙煎度<select id="roast"><option>浅煎り</option><option>中煎り</option><option>深煎り</option></select></label><button class="cta">追加して選択</button></form>`);
+  pages.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{bean=+b.dataset.id;home()});
+  pages.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    if(!el('newBean').value.trim())return write('notice','豆の名前を入力してください。');
+    bean=beans.push({name:el('newBean').value.trim(),roast:el('roast').value})-1;
+    home('豆を追加しました。');
+  };
+}
+function start(){
+  session={r:structuredClone(applied),bean};
+  const r=session.r;
+  phases=[];total=r.finish;goal=sum(r);
+  let end=0,amount=0;
+  r.rows.forEach(([t,d,g],i)=>{
+    if(t>end)phases.push({name:i===1?'蒸らし':'待機',start:end,end:t,from:amount,to:amount,tone:'orange',guide:`次は第${i+1}投`});
+    phases.push({name:`第${i+1}投`,start:t,end:t+d,from:amount,to:amount+g,tone:'blue'});
+    amount+=g;end=t+d;
+  });
+  if(end<total)phases.push({name:'落ち切り',start:end,end:total,from:goal,to:goal,tone:'violet',guide:'抽出を待つ'});
+  phases.push({name:'抽出完了',start:total,end:total,from:goal,to:goal,tone:'accent',guide:'できあがり'});
+  screen(0);
+  write('caption',r.name+' · '+beans[bean].name+' · '+goal+' g');
+  el('seek').max=total;
+  write('ceiling',goal+' g');
+  el('times').innerHTML=[0,.25,.5,.75,1].map(f=>`<span>${clock(Math.round(f*total))}</span>`).join('');
+  el('flowLine').setAttribute('d','M0 200'+phases.map(p=>` L${x(p.end)} ${y(p.to)}`).join(''));
+  el('steps').replaceChildren();
+  for(const p of phases){
+    const b=document.createElement('button');
+    b.textContent=p.name;b.onclick=()=>jump(p.start);
+    el('steps').append(b);
+  }
+  jump(0);setRunning(true);
+}
+el('review').onclick=()=>{
+  const {r,bean:id}=session;
+  screen(0,'抽出結果',`<div class="panel stack"><h3>${escape(beans[id].name)} · ${escape(r.name)}</h3><p class="big">${goal} g ／ ${clock(total)}</p><p>模擬抽出 · ${r.rows.length}投</p></div>
+  <form class="stack"><label>味の満足度<select id="rating" required><option value="">評価を選択</option>${[5,4,3,2,1].map(n=>`<option>${n} / 5</option>`).join('')}</select></label>
+  <label>味のメモ<textarea rows="3" id="memo" placeholder="甘さ、酸味、余韻など"></textarea></label>
+  <button class="cta">履歴に残す（デモ）</button></form>`);
+  pages.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    logs.unshift({...session,rating:el('rating').value,memo:el('memo').value});
+    session=null;historyPage();
+  };
+};
+function historyPage(){
+  screen(3,'抽出履歴',logs.length?`<div class="list">${logs.map((l,i)=>`<article class="panel stack"><span class="muted">模擬記録 ${logs.length-i}</span><h3>${escape(beans[l.bean].name)} · ${escape(l.r.name)}</h3><p>${desc(l.r)}</p><strong>満足度 ${l.rating}</strong><p>${escape(l.memo)}</p><button data-log="${i}">同じ条件で準備</button></article>`).join('')}</div>`:'<p>まだ記録がありません。模擬抽出後に味の評価を残せます。</p><button id="first">抽出の準備へ</button>');
+  if(!logs.length)el('first').onclick=()=>home();
+  pages.querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>{
+    const l=logs[+b.dataset.log];bean=l.bean;applied=structuredClone(l.r);home();
+  });
+}
+home();
+</script></body></html>
