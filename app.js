@@ -1,4 +1,4 @@
-import { updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=25";
+import { initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=28";
 import { curve } from "./curve.js?v=23";
 import {
   SERVICE_UUID,
@@ -574,3 +574,5 @@ function describeBluetoothError(error) {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(console.error));
 }
+
+initRecipes(() => !pendingTare && countdown === null && !armed && started === null && !accumulated && !held);

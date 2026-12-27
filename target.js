@@ -1,3 +1,4 @@
+import { mountRecipes } from "./recipes.js?v=28";
 import { MAX_TENTHS } from "./ble-utils.js?v=24";
 
 const el = id => document.getElementById(id);
@@ -16,9 +17,9 @@ function calculate({method, beans, value}) {
   return {method, beans, value, d, target};
 }
 
-function configure() {
+function configure(mode=el('goalMode'),amount=el('amount'),title=el('amountTitle')) {
   const direct=mode.value==="water";
-  el("amountTitle").textContent=direct?"目標注湯量（g）":"比率（1 : 倍率）";
+  title.textContent=direct?"目標注湯量（g）":"比率（1 : 倍率）";
   amount.min=amount.step=direct?"0.1":"0.01";
   amount.max=direct?"1094.1":"10941";
 }
@@ -62,7 +63,9 @@ export function updateTarget(gross,offset,heldWeight,deviceBase=0) {
 }
 
 try {
-  goal=calculate(JSON.parse(localStorage.getItem(key)) ?? {});
+  const saved=JSON.parse(localStorage.getItem(key)) ?? {};
+  goal=calculate(saved);
+  if (goal && typeof saved.recipeId==="string") goal.recipeId=saved.recipeId;
 } catch { /* 保存領域を使えない場合も初期設定で起動 */ }
 goal ??= calculate({method:"water",beans:15,value:230});
 function loadForm() {
@@ -84,6 +87,13 @@ el("goalForm").onsubmit=e=>{
   e.preventDefault();
   const draft=preview();
   if (!draft) return;
+  applyGoal(draft);
+};
+let refreshRecipes;
+export function initRecipes(canApply) {
+  refreshRecipes=mountRecipes({calculate,currentGoal:()=>goal,applyGoal,configureFields:configure,canApply});
+}
+function applyGoal(draft) {
   goal=draft;
   try {
     localStorage.setItem(key,JSON.stringify(goal));
@@ -93,7 +103,9 @@ el("goalForm").onsubmit=e=>{
   }
   render();
   el("targetEditor").open=false;
-};
+  loadForm();
+  refreshRecipes?.();
+}
 loadForm();
 render();
 
