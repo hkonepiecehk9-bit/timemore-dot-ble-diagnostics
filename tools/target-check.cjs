@@ -25,6 +25,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
 
  const count=()=>p.evaluate(()=>window.tones);
+ for(const id of ["connectButton","toggleClock","resetClock","tare","untare","autoPour","previewSound"]){
+   const box=await p.locator("#"+id).boundingBox();
+   assert.ok(box.height>=50 && box.width>=48 && box.x+box.width<=width,id);
+ }
  await click("previewSound");
  await p.waitForFunction(()=>window.tones===1);
  await click("goalSound");
