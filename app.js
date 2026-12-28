@@ -1,4 +1,4 @@
-import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=29";
+import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=30";
 import { curve } from "./curve.js?v=23";
 import {
   SERVICE_UUID,
@@ -185,6 +185,10 @@ function setWaiting(wait, message) {
     tare.disabled = gross === null;
     untare.disabled = offset === null || (deviceTared && offset===0);
   }
+  if (wait) {
+    resetAlert();
+    checkAlert(0,0);
+  }
   armed = wait;
   firstRise = null;
   autoPour.textContent = wait ? "自動開始を取り消す" : "Tareして注湯を待つ";
@@ -288,6 +292,8 @@ function paintClock() {
   const elapsed = accumulated + (started === null ? 0 : performance.now() - started);
   curve.tick(elapsed);
   updateGuide(elapsed);
+  if (started !== null && offset !== null && gross !== null && !pendingTare)
+    checkAlert(gross-offset,elapsed);
   const ticks = Math.floor(elapsed / 100);
   const two = value => String(value).padStart(2, "0");
   curveTime.textContent = clock.textContent = two(Math.floor(ticks / 600)) + ":" + two(Math.floor(ticks / 10) % 60) + "." + ticks % 10;
@@ -532,7 +538,7 @@ function handleWeight(sample,timestamp) {
     point.source = point.dot != null ? "Dot 本体" : point.rate != null ? "アプリ予備" : "";
     curve.live(point);
     detectPour(timestamp, point);
-    if (started !== null && offset !== null) checkAlert(gross-offset);
+    if (started !== null && offset !== null) checkAlert(gross-offset,accumulated + timestamp - started);
     if (started !== null) recordPoint({...point, ms:accumulated + timestamp - started});
     if (!held) displayFlow(point);
   }

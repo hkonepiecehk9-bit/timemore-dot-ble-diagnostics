@@ -25,12 +25,12 @@ export function describePours(rows) {
   }).join("\n");
 }
 
-export function guideText(rows,seconds) {
+export function guideText(rows,seconds,weight=null) {
   if (!rows?.length) return "";
   let n=0,total=0;
   while(n<rows.length && rows[n].at<=seconds) total+=rows[n++].tenths;
   const now=n ? "予定 "+n+"/"+rows.length+"投　累計 "+grams(total)+" まで" : "";
-  return now+(rows[n] ? (n?"　次 ":"1投目 ")+time(rows[n].at)+"（+"+grams(rows[n].tenths)+"）" : "");
+  return now+(rows[n] ? (n?"　次 ":"1投目 ")+time(rows[n].at)+"（+"+grams(weight==null ? rows[n].tenths : Math.max(0,total+rows[n].tenths-Math.max(total,weight)))+"）" : "");
 }
 
 export function mountPours(form,preview) {
@@ -85,4 +85,33 @@ export function mountPours(form,preview) {
     return {pours,error};
   }
   return {read,load(pours){container.replaceChildren();pours.forEach(append);}};
+}
+
+// Times are measured from brew start. All weights are integer tenths of a gram.
+export function pourState(rows,seconds,weight) {
+  let index=-1, target=0;
+  while (rows?.[index+1]?.at<=seconds) target+=rows[++index].tenths;
+  const next=rows?.[index+1];
+  return {index,target,remaining:index<0 || weight==null ? null : target-weight,
+    until:next ? next.at-seconds : null};
+}
+
+export function createPourAlerts() {
+  let started=-1, hit=-1, finished=false;
+  return (state,weight,finalTarget)=>{
+    if (finished) return;
+    if (weight!=null && weight>=finalTarget) {
+      finished=true;
+      return "goal";
+    }
+    if (state.index<0) return;
+    const changed=state.index>started;
+    started=state.index;
+    if (weight!=null && weight>=state.target) {
+      if (hit>=state.index) return;
+      hit=state.index;
+      return "goal";
+    }
+    if (changed) return "start";
+  };
 }

@@ -1,4 +1,4 @@
-import {mountPours,validatePours,describePours} from "./pours.js?v=29";
+import {mountPours,validatePours,describePours} from "./pours.js?v=30";
 export function mountRecipes({calculate, currentGoal, applyGoal, configureFields, canApply}) {
   const panel = document.createElement("details");
   panel.id = "recipes";

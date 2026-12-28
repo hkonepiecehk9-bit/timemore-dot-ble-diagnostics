@@ -1,5 +1,5 @@
-import {guideText,validatePours} from "./pours.js?v=29";
-import { mountRecipes } from "./recipes.js?v=29";
+import {guideText,validatePours,pourState,createPourAlerts} from "./pours.js?v=30";
+import { mountRecipes } from "./recipes.js?v=30";
 import { MAX_TENTHS } from "./ble-utils.js?v=24";
 
 const el = id => document.getElementById(id);
@@ -60,6 +60,7 @@ export function updateTarget(gross,offset,heldWeight,deviceBase=0) {
   base=deviceBase;
   current=next;
   tare=offset;
+  renderGuide();
   render();
 }
 
@@ -97,12 +98,21 @@ guide.id="pourGuide";
 guide.style.cssText="font-size:1rem;font-weight:650;line-height:1.6;padding:6px 0";
 el("pourProgress").after(guide);
 let lastSecond=-1;
+function renderGuide() {
+  const rows=goal.pours;
+  guide.hidden=!rows?.length;
+  if (guide.hidden) {guide.textContent="";return;}
+  const {remaining,until}=pourState(rows,lastSecond,current);
+  const amount=remaining==null?"":remaining>0?"今回あと "+grams(remaining):
+    remaining===0?"今回の目標達成":grams(-remaining)+" 超過";
+  const countdown=until==null || current>=goal.target?"":"次の注湯まで "+until+" 秒";
+  guide.textContent=[guideText(rows,lastSecond,current),amount,countdown].filter(Boolean).join("　");
+}
 export function updateGuide(ms) {
   const seconds=Math.floor(ms/1000);
   if (lastSecond===seconds) return;
   lastSecond=seconds;
-  guide.textContent=guideText(goal.pours,seconds);
-  guide.hidden=!guide.textContent;
+  renderGuide();
 }
 updateGuide(0);
 export function initRecipes(canApply) {
@@ -129,7 +139,14 @@ render();
 // 音声の準備はユーザーの操作中に行う。描画や設定の保存では発音しない。
 const sound = el("goalSound"), status = el("soundStatus");
 const soundKey = "dot:goalSound:1";
-let audio, reached = false;
+let audio, alertFor=createPourAlerts();
+sound.parentElement.lastChild.textContent="開始・到達音";
+el("previewSound").textContent="到達音を試聴";
+const previewStart=el("previewSound").cloneNode(false);
+previewStart.id="previewStart";
+previewStart.textContent="開始音を試聴";
+previewStart.onclick=()=>prepareSound("start");
+el("previewSound").before(previewStart);
 try { sound.checked = localStorage.getItem(soundKey) !== "off"; } catch {}
 
 function soundError() {
@@ -145,24 +162,26 @@ export async function prepareSound(preview = false) {
     }
     if (audio.state !== "running") await audio.resume();
     status.textContent = "";
-    if (preview) chime();
+    if (preview) chime(preview);
   } catch { soundError(); }
 }
 
-function chime() {
+function chime(kind) {
   if (audio?.state !== "running") return soundError();
   try {
     const tone = audio.createOscillator(), gain = audio.createGain();
     const now = audio.currentTime;
-    tone.frequency.value = 880;
+    const start=kind==="start";
+    tone.frequency.value = start ? 587 : 880;
+    if (start) tone.frequency.exponentialRampToValueAtTime(1174,now+0.18);
     gain.gain.setValueAtTime(0,now);
     gain.gain.linearRampToValueAtTime(0.23,now+0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001,now+0.65);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+(start?0.27:0.65));
     tone.connect(gain);
     gain.connect(audio.destination);
     tone.onended = () => { tone.disconnect(); gain.disconnect(); };
     tone.start(now);
-    tone.stop(now+0.66);
+    tone.stop(now+(start?0.28:0.66));
   } catch { soundError(); }
 }
 
@@ -174,9 +193,9 @@ sound.onchange = () => {
   catch { status.textContent = "音の設定は今回のみ有効です。"; }
 };
 
-export function resetAlert() { reached = false; }
-export function checkAlert(netTenths) {
-  if (reached || netTenths < goal.target) return;
-  reached = true;
-  if (sound.checked) chime();
+export function resetAlert() { alertFor=createPourAlerts(); }
+export function checkAlert(netTenths,ms) {
+  const state=pourState(goal.pours,Math.floor(ms/1000),netTenths);
+  const cue=alertFor(state,netTenths,goal.target);
+  if (cue && sound.checked) chime(cue);
 }
