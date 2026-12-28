@@ -6,13 +6,13 @@ export function coffeeMass(loaded,empty,server) {
 export function mountYield(canMeasure) {
   const box=document.createElement("details");
   box.style.cssText="grid-column:1/-1;font-size:.95rem";
-  box.innerHTML=`<summary style="padding:12px 0;font-weight:700;cursor:pointer">出来上がり量　<span id="yieldLabel"></span></summary>
-    <label>空のサーバー重量（g）<input id="serverMass" type="number" inputmode="decimal" min="0.1" step="0.1" max="1094.1" required style="width:100%;min-height:48px;font-size:16px"></label>
-    <button type="button" class="button button-secondary" id="saveServer">重量を登録</button>
+  box.innerHTML=`<summary style="padding:12px 0;font-weight:700;cursor:pointer">抽出液重量（g）　<span id="yieldLabel"></span></summary>
+    <label>空のコーヒーサーバーの重量（g）<input id="serverMass" type="number" inputmode="decimal" min="0.1" step="0.1" max="1094.1" required style="width:100%;min-height:48px;font-size:16px"></label>
+    <button type="button" class="button button-secondary" id="saveServer">サーバー重量を登録</button>
     <p id="serverStatus" role="status"></p>
     <p>抽出停止後、ドリッパーを外し、サーバーだけを載せてください。途中でTareしないでください。</p>
     <p id="yieldReading"></p>
-    <div class="button-row"><button type="button" class="button button-primary" id="recordYield">① サーバー込みで記録</button>
+    <div class="button-row"><button type="button" class="button button-primary" id="recordYield">① サーバーと抽出液を計量</button>
     <button type="button" class="button button-secondary" id="cancelYield" hidden>取り消す</button></div>
     <p role="status" id="yieldMessage"></p>`;
   document.querySelector("#retry").after(box);
@@ -25,20 +25,20 @@ export function mountYield(canMeasure) {
     loaded=null;
     input.disabled=el("saveServer").disabled=false;
     cancel.hidden=true;
-    record.textContent="① サーバー込みで記録";
+    record.textContent="① サーバーと抽出液を計量";
     el("yieldMessage").textContent=message;
     el("yieldLabel").textContent="";
     update(null);
   }
   function showServer(){
-    el("serverStatus").textContent=server?"登録済み "+grams(server):"空の重量を登録してください。";
+    el("serverStatus").textContent=server?"登録済み "+grams(server):"空のサーバー重量を登録してください。";
   }
   try {
     const n=Number(localStorage.getItem(key));
     if(Number.isInteger(n) && n>0 && n<=10941){server=n;input.value=n/10;}
   } catch {}
   showServer();
-  input.oninput=()=>reset("変更した重量を登録してください。");
+  input.oninput=()=>reset("変更したサーバー重量を登録してください。");
   el("saveServer").onclick=()=>{
     if(!input.reportValidity())return;
     server=Math.round(input.valueAsNumber*10);
@@ -68,14 +68,14 @@ export function mountYield(canMeasure) {
       loaded=stable;
       input.disabled=el("saveServer").disabled=true;
       cancel.hidden=false;
-      record.textContent="② 空のDotで確定";
+      record.textContent="② 空のスケールで確定";
       el("yieldLabel").textContent="";
       el("yieldMessage").textContent="サーバーを持ち上げ、Dotを空にしてから②を押してください。";
       update(null);
     }else{
       const mass=coffeeMass(loaded,stable,server);
       if(mass===null){el("yieldMessage").textContent="サーバーを外したか、登録重量が正しいか確認してください。";return;}
-      reset("サーバー込み "+grams(mass+server)+" − 空の重量 "+grams(server));
+      reset("サーバーと抽出液の合計 "+grams(mass+server)+" − 空のサーバー重量 "+grams(server));
       el("yieldLabel").textContent=grams(mass);
     }
   };

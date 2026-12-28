@@ -1,6 +1,6 @@
-import {mountYield} from "./yield.js?v=31";
-import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=31";
-import { curve } from "./curve.js?v=23";
+import {mountYield} from "./yield.js?v=32";
+import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=32";
+import { curve } from "./curve.js?v=32";
 import {
   SERVICE_UUID,
   NOTIFY_UUID, SECONDARY_UUID, tareCommand, readQuery, decodeDot,
@@ -18,7 +18,7 @@ const rateSource = document.querySelector("#rateSource");
 function displayFlow(point) {
   rateDisplay.textContent = point?.main == null ? "—" : point.main.toFixed(1)+" g/s";
   rateSource.textContent = point?.source ?? "";
-  rateSource.classList.toggle("backup", point?.source==="アプリ予備");
+  rateSource.classList.toggle("backup", point?.source==="アプリ算出値");
 }
 
 const weightDisplay = document.querySelector("#weightDisplay");
@@ -229,14 +229,14 @@ function showWeight(empty = "—") {
   updateTarget(gross, offset, held?.weight,deviceBase);
   if (held) {
     tare.disabled=untare.disabled=autoPour.disabled=true;
-    document.querySelector("#weightLabel").textContent="自動停止時の重量";
+    document.querySelector("#weightLabel").textContent="自動停止時の総注湯量";
     weightDisplay.textContent=held.weight.toFixed(1)+" g";
     displayFlow(held);
     return;
   }
   tare.disabled = countdown !== null || gross === null;
   untare.disabled = countdown !== null || offset === null || (deviceTared && offset===0);
-  document.querySelector("#weightLabel").textContent = deviceTared ? "Tare後の重量" : offset === null ? "総重量" : "Tare後の重量";
+  document.querySelector("#weightLabel").textContent = deviceTared ? "正味重量（Tare後）" : offset === null ? "総重量" : "正味重量（Tare後）";
   weightDisplay.textContent = gross === null ? empty : ((gross - (offset ?? 0)) / 10).toFixed(1) + " g";
   document.querySelector("#tareStatus").textContent = !deviceTared && gross < -43 ? "負の重量です。空のDotで本体Tareを実行してください。" : deviceTared ? "本体Tare済み · 正味上限の目安 "+(Math.max(0,MAX_TENTHS-deviceBase-(offset??0))/10).toFixed(1)+" g" : offset === null ? "容器込みで" + MAX_TENTHS / 10 + " gまで" :
     "アプリTare " + (offset / 10).toFixed(1) + " g · 正味上限 " + ((MAX_TENTHS - offset) / 10).toFixed(1) + " g";
@@ -381,7 +381,7 @@ const battery = document.querySelector("#battery");
 const batteryTime = document.querySelector("#batteryTime");
 function showBattery(level, connected=true) {
   const low=level!=null && level<=20;
-  battery.textContent="Dot 電池 "+(level==null ? (connected?"受信待ち":"—") : level+"%");
+  battery.textContent="電池残量 "+(level==null ? (connected?"受信待ち":"—") : level+"%");
   battery.style.color=low?"var(--danger)":"var(--ink)";
   document.querySelector("#batteryLow").hidden=!low;
   batteryTime.textContent=level==null ? "電池情報なし" : "電池情報の受信 "+new Date().toLocaleTimeString("ja-JP");
@@ -516,7 +516,7 @@ function handleWeight(sample,timestamp) {
   const speed=sample.flow==null?"—":sample.flow.toFixed(1)+" g/s";
   document.querySelector("#dotReading").textContent=blocked ?
     (sample.overload?"本体が過負荷を検出しました。":"本体をgに戻してください。") :
-    "本体流速 "+speed+" · 本体時間 "+(sample.seconds??"—")+" 秒 · CRC "+sample.crc;
+    "本体の注湯流量 "+speed+" · 本体時間 "+(sample.seconds??"—")+" 秒 · CRC "+sample.crc;
   gross = grams === null ? null : Math.round(grams * 10);
   if (blocked) {
     firstRise=null;
@@ -540,7 +540,7 @@ function handleWeight(sample,timestamp) {
     const point = {dot:sample.flow, weight:(gross - (offset ?? 0))/10, rate:rate == null ? null : Math.max(0,rate)};
     // 0 g/s is a valid device reading. Keep both original values for comparisons.
     point.main = point.dot ?? point.rate;
-    point.source = point.dot != null ? "Dot 本体" : point.rate != null ? "アプリ予備" : "";
+    point.source = point.dot != null ? "Dot 本体" : point.rate != null ? "アプリ算出値" : "";
     curve.live(point);
     detectPour(timestamp, point);
     if (started !== null && offset !== null) checkAlert(gross-offset,accumulated + timestamp - started);

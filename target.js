@@ -1,5 +1,5 @@
-import {guideText,validatePours,pourState,createPourAlerts} from "./pours.js?v=31";
-import { mountRecipes } from "./recipes.js?v=31";
+import {guideText,validatePours,pourState,createPourAlerts} from "./pours.js?v=32";
+import { mountRecipes } from "./recipes.js?v=32";
 import { MAX_TENTHS } from "./ble-utils.js?v=24";
 
 const el = id => document.getElementById(id);
@@ -20,7 +20,7 @@ function calculate({method, beans, value}) {
 
 function configure(mode=el('goalMode'),amount=el('amount'),title=el('amountTitle')) {
   const direct=mode.value==="water";
-  title.textContent=direct?"目標注湯量（g）":"比率（1 : 倍率）";
+  title.textContent=direct?"目標総注湯量（g）":"抽出比率（粉量1に対する湯量）";
   amount.min=amount.step=direct?"0.1":"0.01";
   amount.max=direct?"1094.1":"10941";
 }
@@ -29,8 +29,8 @@ function preview() {
   const draft=calculate({method:mode.value,beans:dose.valueAsNumber,value:amount.valueAsNumber});
   const valid=draft && dose.validity.valid && amount.validity.valid;
   el("goalPreview").textContent=valid ?
-    "目標 "+grams(draft.target)+"　"+ratio(draft.target/draft.d) :
-    "豆量と倍率または注湯量を確認してください。目標は0.1〜1094.1 gです。";
+    "目標総注湯量 "+grams(draft.target)+"　"+ratio(draft.target/draft.d) :
+    "粉量と抽出比率または総注湯量を確認してください。目標は0.1〜1094.1 gです。";
   el("goalForm").querySelector("button").disabled=!valid;
   return valid ? draft : null;
 }
@@ -43,12 +43,12 @@ function render() {
   meter.value=Math.min(100,pct);
   meter.classList.toggle("over",n>target);
   rest.classList.toggle("over",n>target);
-  el("goalLabel").textContent="目標 "+grams(target);
-  el("goalSummary").textContent="豆 "+grams(d)+"　"+ratio(target/d);
+  el("goalLabel").textContent="目標総注湯量 "+grams(target);
+  el("goalSummary").textContent="粉量 "+grams(d)+"　"+ratio(target/d);
   el("goalPercent").textContent=n==null?"—":(Math.floor(n*1000/target)/10).toFixed(1)+"%";
   rest.textContent=n==null?(tare==null?"Tare後に表示":"重量の受信待ち"):
     n===target?"目標達成":n>target?grams(n-target)+" 超過":"残り "+grams(target-n);
-  el("liveRatio").textContent=n==null?"":"現在 "+ratio(n/d);
+  el("liveRatio").textContent=n==null?"":"現在の比率 "+ratio(n/d);
   const warning=el("limitWarning");
   warning.hidden=tare==null || base+tare+target<=MAX_TENTHS;
   if (!warning.hidden) warning.textContent="目標が計測範囲を超えます。現在の正味上限 "+grams(Math.max(0,MAX_TENTHS-base-tare));
@@ -103,8 +103,8 @@ function renderGuide() {
   guide.hidden=!rows?.length;
   if (guide.hidden) {guide.textContent="";return;}
   const {remaining,until}=pourState(rows,lastSecond,current);
-  const amount=remaining==null?"":remaining>0?"今回あと "+grams(remaining):
-    remaining===0?"今回の目標達成":grams(-remaining)+" 超過";
+  const amount=remaining==null?"":remaining>0?"この投の残り "+grams(remaining):
+    remaining===0?"この投の目標達成":grams(-remaining)+" 超過";
   const countdown=until==null || current>=goal.target?"":"次の注湯まで "+until+" 秒";
   guide.textContent=[guideText(rows,lastSecond,current),amount,countdown].filter(Boolean).join("　");
 }
@@ -140,11 +140,11 @@ render();
 const sound = el("goalSound"), status = el("soundStatus");
 const soundKey = "dot:goalSound:1";
 let audio, alertFor=createPourAlerts();
-sound.parentElement.lastChild.textContent="開始・到達音";
-el("previewSound").textContent="到達音を試聴";
+sound.parentElement.lastChild.textContent="注湯開始音・目標到達音";
+el("previewSound").textContent="目標到達音を試聴";
 const previewStart=el("previewSound").cloneNode(false);
 previewStart.id="previewStart";
-previewStart.textContent="開始音を試聴";
+previewStart.textContent="注湯開始音を試聴";
 previewStart.onclick=()=>prepareSound("start");
 el("previewSound").before(previewStart);
 try { sound.checked = localStorage.getItem(soundKey) !== "off"; } catch {}

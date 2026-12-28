@@ -6,19 +6,19 @@
     <meta name="theme-color" content="#211a16" />
     <meta
       name="description"
-      content="TIMEMORE Black Mirror DotのBLE通知を記録し、既知重量と照合する通信診断ツール"
+      content="TIMEMORE Black Mirror Dot対応のコーヒー抽出管理アプリ"
     />
-    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="manifest" href="manifest.webmanifest?v=32" />
     <link rel="stylesheet" href="styles.css?v=27" />
-    <title>Dot 抽出スケール</title>
+    <title>Dot コーヒー抽出管理</title>
   </head>
   <body>
     <header class="app-header">
       <div>
         <p class="eyebrow">TIMEMORE BLACK MIRROR DOT</p>
-        <h1>抽出スケール</h1>
+        <h1>コーヒー抽出管理</h1>
       </div>
-      <div style="text-align:right"><span id="connectionBadge" class="badge badge-offline">未接続</span><div id="battery" style="margin-top:6px;font-size:.84rem;font-weight:700" role="status">Dot 電池 —</div></div>
+      <div style="text-align:right"><span id="connectionBadge" class="badge badge-offline">未接続</span><div id="battery" style="margin-top:6px;font-size:.84rem;font-weight:700" role="status">電池残量 —</div></div>
     </header>
 
     <main>
@@ -54,11 +54,11 @@
         <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
         <h2 id="weightLabel">総重量</h2>
         <strong id="weightDisplay">—</strong>
-        <p>流速 <strong id="rateDisplay">—</strong> <span id="rateSource"></span></p>
+        <p>注湯流量 <strong id="rateDisplay">—</strong> <span id="rateSource"></span></p>
         <div class="button-row">
           <select id="tareMode" aria-label="Tareの実行先" style="font-size:16px;background:white;border:1px solid var(--line);border-radius:12px;padding:6px"><option value="dot">Dot 本体</option><option value="app">アプリ</option></select>
           <button id="tare" class="button button-primary" disabled>Tare</button>
-          <button id="untare" class="button button-secondary" disabled>アプリ解除</button>
+          <button id="untare" class="button button-secondary" disabled>アプリTareを解除</button>
         </div>
         <div id="targetPanel">
           <div class="targetLine"><b id="goalLabel"></b><strong id="goalPercent">—</strong></div>
@@ -71,12 +71,12 @@
           </div>
           <small id="soundStatus" role="status"></small>
           <details id="targetEditor">
-            <summary>目標設定　<span id="goalSummary"></span></summary>
+            <summary>抽出条件の設定　<span id="goalSummary"></span></summary>
             <form id="goalForm">
-              <label>指定方法<select id="goalMode"><option value="water">注湯量を直接指定</option><option value="ratio">比率から計算</option></select></label>
+              <label>総注湯量の指定方法<select id="goalMode"><option value="water">総注湯量を直接指定</option><option value="ratio">抽出比率から計算</option></select></label>
               <div class="targetFields">
-                <label>豆量（g）<input id="dose" type="number" inputmode="decimal" min="0.1" max="1094.1" step="0.1" required value="15"></label>
-                <label><span id="amountTitle">目標注湯量（g）</span><input id="amount" type="number" inputmode="decimal" required min="0.1" max="1094.1" step="0.1" value="230"></label>
+                <label>粉量（g）<input id="dose" type="number" inputmode="decimal" min="0.1" max="1094.1" step="0.1" required value="15"></label>
+                <label><span id="amountTitle">目標総注湯量（g）</span><input id="amount" type="number" inputmode="decimal" required min="0.1" max="1094.1" step="0.1" value="230"></label>
               </div>
               <p id="goalPreview" aria-live="polite"></p>
               <button class="button button-primary" type="submit">設定を保存</button>
@@ -89,36 +89,36 @@
         <button id="autoPour" class="button button-primary" disabled>Tareして注湯を待つ</button>
         <p class="status-message" id="pourHint" role="status">器具と粉を載せてから押すと、注ぎ始めにタイマーが動きます。</p>
         <label style="display:flex;align-items:center"><input id="countdownEnabled" type="checkbox" checked style="width:22px;accent-color:var(--success)">注湯前の3秒カウントダウン</label>
-        <label style="display:flex;align-items:center"><input type="checkbox" id="stopOnLift" style="width:22px;accent-color:var(--success)">取り外しで自動停止（試験版）</label>
+        <label style="display:flex;align-items:center"><input type="checkbox" id="stopOnLift" style="width:22px;accent-color:var(--success)">ドリッパー取り外し時の自動停止（試験版）</label>
         <button id="retry" class="button button-primary" hidden>通知停止・再接続</button>
       </section>
       <section class="card curve" aria-labelledby="curveTitle">
         <div class="section-heading"><h2 id="curveTitle">抽出曲線</h2><div><span id="curveState">開始待ち</span>　<strong id="curveTime" style="font-variant-numeric:tabular-nums">00:00.0</strong></div></div>
-        <canvas id="curve" role="img" aria-label="抽出時間に対する重量と流速"></canvas>
-        <p id="curveNote">Tare後にタイマーを開始すると、注湯量と流速を表示します。</p>
+        <canvas id="curve" role="img" aria-label="抽出時間に対する重量と注湯流量"></canvas>
+        <p id="curveNote">Tare後にタイマーを開始すると、注湯量と注湯流量を表示します。</p>
         <details id="compareDetails">
-          <summary>流速の比較・集計とCSV</summary>
+          <summary>注湯流量の比較・集計とCSV</summary>
           <div class="flowCompare">
           <div><span class="dotLine">Dot 本体</span><b id="flowDot">—</b></div>
           <div><span class="appLine">アプリ</span><b id="flowApp">—</b></div>
           <div><span>差（本体−アプリ）</span><b id="flowDiff">—</b></div>
         </div>
-        <p id="flowStatus">流速比較（g/s）</p>
-          <p>青の実線がDot、橙の破線がアプリです。閉じるとDotの流速がない区間だけアプリ値を使います。</p>
+        <p id="flowStatus">注湯流量比較（g/s）</p>
+          <p>青の実線がDot、橙の破線がアプリです。閉じるとDotの注湯流量がない区間だけアプリ値を使います。</p>
           <p id="flowStats"></p>
-          <p>同じ重量通知の本体値と、直近約1秒の重量差から計算したアプリ値を比較します。アプリ値は負の流速を0にします。両方0、欠測、どちらかが30 g/s超の点は集計対象外です。CSVには全記録点を含めます。</p>
-          <button class="button button-secondary" id="copyFlows" disabled>流速比較CSVをコピー</button>
+          <p>同じ重量通知の本体値と、直近約1秒の重量差から計算したアプリ値を比較します。アプリ値は負の注湯流量を0にします。両方0、欠測、どちらかが30 g/s超の点は集計対象外です。CSVには全記録点を含めます。</p>
+          <button class="button button-secondary" id="copyFlows" disabled>注湯流量比較CSVをコピー</button>
           <p id="flowFeedback" role="status"></p>
-          <textarea id="flowText" aria-label="流速比較CSV" hidden readonly rows="5" style="width:100%;font-size:16px"></textarea>
+          <textarea id="flowText" aria-label="注湯流量比較CSV" hidden readonly rows="5" style="width:100%;font-size:16px"></textarea>
         </details>
       </section>
     </main>
 
     <footer>
-      <p><span id="appVersion">v0.23.0</span></p>
+      <p><span id="appVersion">v0.23.1</span></p>
     </footer>
 
 
-    <script type="module" src="app.js?v=31"></script>
+    <script type="module" src="app.js?v=32"></script>
   </body>
 </html>

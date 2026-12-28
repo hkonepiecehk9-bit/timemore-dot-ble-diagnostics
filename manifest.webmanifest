@@ -1,7 +1,7 @@
 {
-  "name": "Dot BLE通信診断",
-  "short_name": "Dot診断",
-  "description": "TIMEMORE Black Mirror DotのBLE通知を記録する通信診断ツール",
+  "name": "Dot コーヒー抽出管理",
+  "short_name": "Dot 抽出管理",
+  "description": "TIMEMORE Black Mirror Dot対応のコーヒー抽出管理アプリ",
   "lang": "ja",
   "start_url": "./",
   "display": "standalone",

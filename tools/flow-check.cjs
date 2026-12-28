@@ -42,7 +42,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  assert.equal(await read("rateSource"),"Dot 本体");
  await sample(1110,1000);
  assert.equal(await read("rateDisplay"),"5.0 g/s");
- assert.equal(await read("rateSource"),"アプリ予備");
+ assert.equal(await read("rateSource"),"アプリ算出値");
  assert.equal(await read("flowDiff"),"—");
  await sample(1115,41);
  assert.equal(await read("rateDisplay"),"4.1 g/s");

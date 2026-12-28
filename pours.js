@@ -1,4 +1,4 @@
-import {allocate,amountsFor} from "./allocation.js?v=31";
+import {allocate,amountsFor} from "./allocation.js?v=32";
 const grams = n => (n/10).toFixed(1)+" g";
 const time = s => Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 
@@ -40,7 +40,7 @@ export function mountPours(form,preview) {
   block.innerHTML=`
     <b>各投の設定（任意）</b>
     <small>抽出開始からの分・秒と湯量を入力します。割合は合計100%にします。蒸らしも1投目に含めます。</small>
-    <label>湯量の入力方法<select id="pourMode"><option value="each">個別重量（g）</option><option value="total">累計重量（g）</option><option value="percent">各投の割合（%）</option></select></label>
+    <label>注湯量の指定方法<select id="pourMode"><option value="each">各投の注湯量（g）</option><option value="total">累計注湯量（g）</option><option value="percent">総注湯量に対する割合（%）</option></select></label>
     <div id="pourRows" class="recipeGrid"></div>
     <strong id="pourTotal" aria-live="polite"></strong>
     <button class="button button-secondary" type="button" id="addPour">＋ 1投目を追加</button>`;
@@ -53,9 +53,9 @@ export function mountPours(form,preview) {
     row.style.cssText="display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line,#ccc)";
     row.innerHTML=`<div class="targetLine" style="align-items:center"><b></b><button type="button" class="button button-secondary">削除</button></div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:6px">
-      <label>開始分<input type="number" inputmode="numeric" min="0" step="1" required></label>
-      <label>秒<input type="number" inputmode="numeric" min="0" max="59" step="1" required></label>
-      <label>今回（g）<input type="number" inputmode="decimal" min="0.1" step="0.1" required></label>
+      <label>開始（分）<input type="number" inputmode="numeric" min="0" step="1" required></label>
+      <label>開始（秒）<input type="number" inputmode="numeric" min="0" max="59" step="1" required></label>
+      <label>注湯量（g）<input type="number" inputmode="decimal" min="0.1" step="0.1" required></label>
     </div><small></small>`;
     const [m,s,w]=row.querySelectorAll("input");
     m.value=Math.floor((pour?.at??0)/60);
@@ -73,7 +73,7 @@ export function mountPours(form,preview) {
     row.querySelectorAll("input")[rows().length===1?2:1].focus();
   };
   const mode=block.querySelector("#pourMode");
-  const labels={each:"今回（g）",total:"累計（g）",percent:"割合（%）"};
+  const labels={each:"注湯量（g）",total:"累計注湯量（g）",percent:"割合（%）"};
   let previousMode=mode.value,lastTarget,originalShares=null;
   function inputOf(row){return row.querySelectorAll("input")[2];}
   function format(row) {
@@ -129,7 +129,7 @@ export function mountPours(form,preview) {
       const share=previousMode==="percent"?inputs[i]:originalShares?.[i];
       const percent=share==null?tenths*100/target:share/100;
       row.querySelector("small").textContent=Number.isFinite(total)&&target?
-        "今回 "+grams(tenths)+"　累計 "+grams(total)+"　"+Number(percent.toFixed(2))+"%":"累計 —";
+        "注湯量 "+grams(tenths)+"　累計 "+grams(total)+"　"+Number(percent.toFixed(2))+"%":"累計 —";
       return share==null?{at,tenths}:{at,tenths,share};
     });
     add.textContent="＋ "+(pours.length+1)+"投目を追加";

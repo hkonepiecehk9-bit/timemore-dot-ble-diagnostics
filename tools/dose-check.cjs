@@ -29,7 +29,7 @@ const {chromium}=require("playwright"), assert=require("node:assert/strict");
   await p.click("#dailyRecipe summary");await p.fill("#dailyDose","15");
   assert.match(await read("dailyPlan"),/60.0 g.*\n.*180.0 g/);
   await click("applyDose");await p.reload();
-  assert.equal(await read("goalLabel"),"目標 240.0 g");
+  assert.equal(await read("goalLabel"),"目標総注湯量 240.0 g");
   assert.match(await read("pourGuide"),/60.0 g/);
   await show();await click("editRecipe");
   assert.equal(await p.inputValue("#recipeForm [name=beans]"),"10");

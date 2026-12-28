@@ -84,7 +84,7 @@ function draw() {
   const middle = Math.round(h*.53);
   const rows = [
     ["weight","重量","g","#186857",32,middle-10,low,high],
-    ["main","流速（上限30）","g/s","#245da5",middle+28,h-26,0,peak]
+    ["main","注湯流量","g/s","#245da5",middle+28,h-26,0,peak]
   ];
   for (const [key,label,unit,color,top,bottom,min,max] of rows) {
     const y = v => bottom-(bottom-top)*(v-min)/(max-min);
@@ -142,7 +142,7 @@ function draw() {
       (duration-last.ms>500 ? "受信待ち · 最終記録 "+desc : "タイマーに連動して記録中。欠測区間は空白になります。") :
       "曲線をタップして値を確認できます。リセットで曲線を消去します。";
   } else {
-    canvas.setAttribute("aria-label","抽出時間に対する重量と流速");
+    canvas.setAttribute("aria-label","抽出時間に対する重量と注湯流量");
     note.textContent = running ? "重量データを待っています。" : initial;
   }
 }
