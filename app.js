@@ -1,4 +1,5 @@
-import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=30";
+import {mountYield} from "./yield.js?v=31";
+import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=31";
 import { curve } from "./curve.js?v=23";
 import {
   SERVICE_UUID,
@@ -52,6 +53,7 @@ function confirmZero() {
 async function performTare(wait) {
   if (gross==null || held || pendingTare) return;
   if (armed) setWaiting(false,"待機を解除しました。");
+  yieldPanel.reset();
   const hardware=tareMode.value==="dot";
   if (hardware && !downlink) {
     tareResult.textContent="本体への送信準備ができていません。アプリTareも選べます。";
@@ -257,6 +259,7 @@ function rejectWeight(message="判定範囲外") {
   showWeight(message);
 }
 function clearReading() {
+  yieldPanel.interrupt();
   document.querySelector("#dotReading").textContent="本体データ待ち";
   resetLift();
   curve.live(null);
@@ -299,6 +302,7 @@ function paintClock() {
   curveTime.textContent = clock.textContent = two(Math.floor(ticks / 600)) + ":" + two(Math.floor(ticks / 10) % 60) + "." + ticks % 10;
 }
 function startClock(time) {
+    yieldPanel.reset();
     releaseResult();
     started = time;
     curve.start();
@@ -502,6 +506,7 @@ function handleNotification(event) {
     } else rejectWeight("通信異常");
   }
   if (sample) handleWeight(sample,timestamp);
+  if (sample || gross===null) yieldPanel.update(gross,timestamp);
 }
 
 function handleWeight(sample,timestamp) {
@@ -583,3 +588,5 @@ if ("serviceWorker" in navigator) {
 }
 
 initRecipes(() => !pendingTare && countdown === null && !armed && started === null && !accumulated && !held);
+
+const yieldPanel=mountYield(()=>started===null && !armed && countdown===null && !pendingTare);

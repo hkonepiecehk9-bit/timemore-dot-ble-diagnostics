@@ -20,7 +20,7 @@ const {chromium}=require("playwright"), assert=require("node:assert/strict");
   assert.equal(await read("goalLabel"),"目標 230.0 g");
   await click("newRecipe");await fill("titleText","テスト A");await click("saveRecipe");
   assert.match(await read("recipeStatus"),/同じ名前/);
-  await fill("titleText","テスト B");await p.selectOption("#recipeForm select","ratio");
+  await fill("titleText","テスト B");await p.selectOption("#recipeForm [name=method]","ratio");
   await fill("beans","15");await fill("value","16");await click("saveRecipe");
   await click("useRecipe");await p.reload();
   assert.equal(await read("goalLabel"),"目標 240.0 g");

@@ -1,5 +1,5 @@
-import {guideText,validatePours,pourState,createPourAlerts} from "./pours.js?v=30";
-import { mountRecipes } from "./recipes.js?v=30";
+import {guideText,validatePours,pourState,createPourAlerts} from "./pours.js?v=31";
+import { mountRecipes } from "./recipes.js?v=31";
 import { MAX_TENTHS } from "./ble-utils.js?v=24";
 
 const el = id => document.getElementById(id);

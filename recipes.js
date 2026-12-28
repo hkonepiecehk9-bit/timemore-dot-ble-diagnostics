@@ -1,4 +1,5 @@
-import {mountPours,validatePours,describePours} from "./pours.js?v=30";
+import {scaledRecipe} from "./allocation.js?v=31";
+import {mountPours,validatePours,describePours} from "./pours.js?v=31";
 export function mountRecipes({calculate, currentGoal, applyGoal, configureFields, canApply}) {
   const panel = document.createElement("details");
   panel.id = "recipes";
@@ -49,6 +50,29 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
   const list = el("recipeList"), form = el("recipeForm"), fields = form.elements;
   const status = el("recipeStatus"), key = "dot:recipes:1";
   let recipes = [], editing = null, raw;
+  const daily=document.createElement("details");
+  daily.id="dailyRecipe";
+  daily.innerHTML=`<summary style="padding:10px 0;cursor:pointer;font-weight:700">今回の豆量　<span id="dailyLabel"></span></summary>
+    <label>豆量（g）<input id="dailyDose" type="number" min="0.1" step="0.1" required inputmode="decimal" style="font-size:16px;width:100%;min-height:48px"></label>
+    <p id="dailyPlan" style="white-space:pre-line;overflow-wrap:anywhere" aria-live="polite"></p>
+    <button type="button" id="applyDose" class="button button-primary">今回の抽出に反映</button>
+    <p>保存レシピの豆量・配分は変更しません。</p>`;
+  panel.after(daily);
+  const dailyDose=el("dailyDose");
+  function previewDose(){
+    const item=recipes.find(r=>r.id===currentGoal().recipeId);
+    const next=item && dailyDose.validity.valid && scaledRecipe(item,dailyDose.valueAsNumber,calculate);
+    el("dailyPlan").textContent=next ? [describe(next),describePours(next.pours)].join("\n") :
+      "豆量を0.1 g単位で入力し、各投の量と総量が計測範囲内になるようにしてください。";
+    el("applyDose").disabled=!next;
+    return next;
+  }
+  dailyDose.oninput=previewDose;
+  el("applyDose").onclick=()=>{
+    if(!canApply()){el("dailyPlan").textContent="待機を取り消すか抽出後にリセットしてください。";return;}
+    const next=previewDose();
+    if(next){applyGoal(next);daily.open=false;}
+  };
   const plan=mountPours(form,preview);
   const optional = ["dripper","temp","grind","memo"];
   const selected = () => recipes.find(r=>r.id===list.value);
@@ -57,7 +81,15 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
   function render() {
     const item = selected(), goal = currentGoal();
     const active = recipes.find(r=>r.id===goal.recipeId);
-    el("recipeActive").textContent = active ? active.name + (["beans","method","value"].some(k=>active[k]!==goal[k]) || JSON.stringify(active.pours??[])!==JSON.stringify(goal.pours??[]) ? "（変更前の設定）" : "") : recipes.length+" 件";
+    daily.hidden=!active;
+    if(active){
+      dailyDose.value=goal.beans;
+      el("dailyLabel").textContent=goal.beans+" g → "+(goal.target/10).toFixed(1)+" g";
+      previewDose();
+    }
+    const expected=active && scaledRecipe(active,goal.beans,calculate);
+    const changed=active && (expected?.target!==goal.target || JSON.stringify(expected?.pours)!==JSON.stringify(goal.pours??[]));
+    el("recipeActive").textContent=active?active.name+(changed?"（変更前の設定）":""):recipes.length+" 件";
     el("recipeInfo").textContent = item ? [describe(calculate(item)),describePours(item.pours??[]),item.dripper,
       item.temp && item.temp+" ℃",item.grind && "挽き目 "+item.grind,item.memo].filter(Boolean).join("\n") : "現在の豆量と目標から登録できます。";
     el("recipeActions").hidden = !item || !form.hidden;
@@ -111,7 +143,7 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
     fields.beans.value=g.beans;
     fields.value.value=g.value;
     for(const k of optional) fields[k].value=item?.[k] ?? "";
-    plan.load(g.pours??[]);
+    plan.load(g.pours??[],g.pourMode);
     form.hidden=false;
     status.textContent="";
     el("saveRecipe").textContent=item?"変更を保存":"登録する";
@@ -139,6 +171,7 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
     const {pours,error}=plan.read(g.target);
     if (error) {status.textContent=error;el("pourTotal").scrollIntoView({block:"center"});return;}
     item.pours=pours;
+    item.pourMode=el("pourMode").value;
     for(const k of optional) item[k]=fields[k].value.trim();
     if (!store(editing ? recipes.map(r=>r.id===editing?item:r) : [...recipes,item])) return;
     refresh(item.id);
@@ -156,7 +189,9 @@ export function mountRecipes({calculate, currentGoal, applyGoal, configureFields
     }
     const item=selected();
     if (!item) return;
-    applyGoal({...calculate(item),recipeId:item.id,pours:item.pours??[]});
+    const next=scaledRecipe(item,item.beans,calculate);
+    if (!next) {status.textContent="配分を確認してください。";return;}
+    applyGoal(next);
     status.textContent="";
     panel.open=false;
   };
