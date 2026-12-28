@@ -16,10 +16,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  });
  await p.goto("https://localhost/");
  await p.selectOption("#tareMode","app");
- await p.uncheck("#countdownEnabled");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
  await click("connectButton");await emit(1022);assert.equal(await read("weightDisplay"),"102.2 g");
- await click("autoPour");await emit(1023);await p.waitForTimeout(220);await emit(1022);assert.equal(await read("clock"),"00:00.0");
+ await click("autoPour");for(let i=0;i<4;i++){await p.waitForTimeout(800);await emit(1022)}await emit(1023);await p.waitForTimeout(220);await emit(1022);assert.equal(await read("clock"),"00:00.0");
  await emit(1031);await p.waitForTimeout(210);await emit(1042);assert.equal(await read("toggleClock"),"一時停止");
  await emit(1224);const before=await read("clock");await p.waitForTimeout(320);await emit(1224);assert.notEqual(await read("clock"),before);
  assert.equal(await read("weightDisplay"),"20.2 g");
@@ -31,11 +30,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.clock.install();
  await p.reload();
  await p.selectOption("#tareMode","app");
- await p.uncheck("#countdownEnabled");
  await click("connectButton");
  await emit(6500);
  await click("autoPour");
  await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+500)));
+ for(let i=0;i<30;i++){await p.clock.runFor(100);await emit(6500)}
  await emit(6500);
  await p.clock.runFor(100);
  await emit(11000);
@@ -98,8 +97,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  // 合成データ。5投後に短い落ち込み、取り外し、載せ直しを再現。
  await emit(4292);
  await p.evaluate(()=>{
-   document.querySelector("#stopOnLift").click();
    document.querySelector("#autoPour").click();
+ });
+ for(let j=0;j<30;j++){await p.clock.runFor(100);await emit(4292)}
+ await p.evaluate(()=>{
    let i=0;
    window.five=setInterval(()=>{
      const grams=Math.floor(i/30)*64+Math.min(i%30,16)*4;
@@ -130,6 +131,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  });
  await sample(3195);
  await p.evaluate(()=>document.querySelector("#autoPour").click());
+ for(let i=0;i<30;i++){await p.clock.runFor(100);await emit(3195)}
  for(let i=0;i<115;i++) await sample(5504);
  const stableTime=await read("clock");
  for(const net of [2336,2336,2216,2216,2185,2185,1874,843,0,-650,-650,-650,-650,-650]) await sample(3195+net);

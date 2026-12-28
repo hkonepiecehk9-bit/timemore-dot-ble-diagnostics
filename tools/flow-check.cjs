@@ -18,14 +18,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  });
  await p.goto("https://localhost/");
  await p.selectOption("#tareMode","app");
- await p.uncheck("#countdownEnabled");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
 
 
  await p.clock.install();
  await p.reload();
  await p.selectOption("#tareMode","app");
- await p.uncheck("#countdownEnabled");
  await click("connectButton");
  await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+500)));
  const sample=async(n,r)=>{
@@ -34,6 +32,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  };
  await sample(1000,0);
  await p.evaluate(()=>document.querySelector("#autoPour").click());
+ for(let i=0;i<30;i++){await p.clock.runFor(100);await emit(1000)}
  for(let i=1;i<=21;i++) await sample(1000+i*5,62);
  assert.equal(await read("flowDot"),"6.2");
  assert.equal(await read("flowApp"),"5.0");
@@ -51,7 +50,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await sample(1120,310);
  await sample(1125,62);
  await p.evaluate(()=>document.querySelector("#toggleClock").click());
- assert.match(await read("flowStats"),/比較 13 点/);
+ assert.match(await read("flowStats"),/比較 23 点/);
  await sample(1130,0);
  assert.equal(await read("rateDisplay"),"0.0 g/s");
  assert.equal(await read("rateSource"),"Dot 本体");
@@ -62,10 +61,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    document.querySelector("#compareDetails").open=true;
    document.querySelector("#copyFlows").click();
  });
- assert.equal(await read("flowApp"),"—");
+ assert.equal(await read("flowApp"),"0.5");
  const lines=(await p.inputValue("#flowText")).split("\n");
  assert.equal(lines.length,26);
- assert.equal(lines[1],"0,0.5,6.2,,,0");
+ assert.equal(lines[1],"0,0.5,6.2,0.500,5.700,1");
  assert.equal(lines[11],"1000,5.5,6.2,5.000,1.200,1");
  assert.equal(lines[24],"2300,12.0,31.0,5.000,26.000,0");
  assert.equal(await p.evaluate(()=>document.body.scrollWidth),width);

@@ -36,7 +36,6 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    }
  };
  await emit(4000);await press("tare");await ack(1);await emit(0);
- await p.evaluate(()=>document.getElementById("stopOnLift").checked=true);
  await press("toggleClock");
  for(let j=0;j<10;j++)await sample(1600);
  await sample(-800);await sample(-800);

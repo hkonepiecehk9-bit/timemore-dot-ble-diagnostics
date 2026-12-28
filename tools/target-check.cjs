@@ -21,20 +21,20 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  });
  await p.goto("https://localhost/");
  await p.selectOption("#tareMode","app");
- await p.uncheck("#countdownEnabled");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
 
  const count=()=>p.evaluate(()=>window.tones);
- for(const id of ["connectButton","toggleClock","resetClock","tare","untare","autoPour","previewSound"]){
+ for(const id of ["connectButton","toggleClock","resetClock","tare","autoPour"]){
    const box=await p.locator("#"+id).boundingBox();
    assert.ok(box.height>=50 && box.width>=48 && box.x+box.width<=width,id);
  }
+ assert.equal(await p.locator("input[type=checkbox]").count(),0);
+ assert.ok(await p.isHidden("#untare"));
+ await click("goalSummary");
  await click("previewSound");
  await p.waitForFunction(()=>window.tones===1);
- await click("goalSound");
+
  await p.reload();
- assert.equal(await p.isChecked("#goalSound"),false);
- await click("goalSound");
  const save=()=>p.click("#goalForm button");
  assert.equal(await read("goalLabel"),"目標総注湯量 230.0 g");
  await click("goalSummary");
@@ -45,7 +45,6 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await save();
  await p.reload();
  await p.selectOption("#tareMode","app");
- await p.uncheck("#countdownEnabled");
  assert.equal(await read("goalLabel"),"目標総注湯量 320.0 g");
  await click("connectButton");
  const raw=bytes=>p.evaluate(b=>window.frame(b),bytes);
@@ -67,6 +66,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await emit(4292);
  assert.equal(await read("goalPercent"),"—");
  await click("autoPour");
+ for(let i=0;i<4;i++){await p.waitForTimeout(800);await emit(4292)}
  assert.deepEqual(await p.evaluate(()=>window.queries[0]),[165,90,2,5,0,0,90,81]);
  await p.evaluate(()=>window.power(20));
  assert.equal(await read("battery"),"電池残量 20%");
@@ -105,9 +105,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await emit(4292);await click("toggleClock");await emit(6594);
  assert.equal(await count(),2);
  await click("toggleClock");await click("resetClock");
- await click("goalSound");
  await emit(4292);await click("toggleClock");await emit(6594);
- assert.equal(await count(),2);
+ assert.equal(await count(),3);
  await click("untare");
  assert.equal(await read("goalPercent"),"—");
  await emit(9000);await click("tare");
@@ -116,7 +115,6 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  assert.equal(await read("battery"),"電池残量 —");
  await p.reload();
  await p.selectOption("#tareMode","app");
- await p.uncheck("#countdownEnabled");
  assert.equal(await read("goalLabel"),"目標総注湯量 230.0 g");
  assert.deepEqual(errors,[]);
  console.log(width,"target tests OK");

@@ -1,5 +1,5 @@
 import {mountYield} from "./yield.js?v=32";
-import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=32";
+import { updateGuide, initRecipes, updateTarget, prepareSound, resetAlert, checkAlert } from "./target.js?v=33";
 import { curve } from "./curve.js?v=32";
 import {
   SERVICE_UUID,
@@ -8,7 +8,6 @@ import {
   bytesToHex,
   measuredGrams,
   createFlowMeter,
-  MAX_TENTHS,
 } from "./ble-utils.js?v=24";
 
 const flow = createFlowMeter();
@@ -29,7 +28,7 @@ let offset = null;
 const tareMode=document.querySelector("#tareMode");
 const tareResult=document.querySelector("#tareResult");
 let downlink=null, pendingTare=null, deviceBase=0, deviceTared=false;
-const readyMessage="注湯待ち · 0.5 g以上の増加が続くと開始します。";
+const readyMessage="注湯待ち";
 function clearTareRequest() {
   clearTimeout(pendingTare?.timeout);
   pendingTare=null;
@@ -47,7 +46,7 @@ function confirmZero() {
   const wait=pendingTare.wait;
   clearTareRequest();
   offset=0;
-  tareResult.textContent="本体Tare完了 · 戻すには空のDotで再度Tare";
+  tareResult.textContent="";
   if (wait) beginCountdown();
 }
 async function performTare(wait) {
@@ -66,7 +65,7 @@ async function performTare(wait) {
   curve.breakLine();
   if (!hardware) {
     offset=gross;
-    tareResult.textContent="アプリTare完了";
+    tareResult.textContent="";
     showWeight();
     if (wait) beginCountdown();
     return;
@@ -101,17 +100,17 @@ function receiveTare(success) {
   showWeight();
 }
 let held = null;
-const stopOnLift = document.querySelector("#stopOnLift");
+
 let recent = [], falling = null;
 function resetLift() {
   recent = [];
   falling = null;
 }
-stopOnLift.onchange = resetLift;
+
 function recordPoint(p) {
   const last=recent.at(-1);
-  if (!stopOnLift.checked || offset===null || (last && p.ms-last.ms>500)) resetLift();
-  if (stopOnLift.checked && offset!==null) {
+  if (offset===null || (last && p.ms-last.ms>500)) resetLift();
+  if (offset!==null) {
     recent=recent.filter(q=>p.ms-q.ms<=2200);
     if (falling && falling.before.weight-p.weight<50) falling=null;
     if (!falling && p.ms>=10000) {
@@ -131,7 +130,7 @@ function recordPoint(p) {
       paintClock();
       toggleClock.textContent="再開";
       resetClock.disabled=false;
-      setWaiting(false,"重量の急減で自動停止しました。取り外し前の値を保持中です。");
+      setWaiting(false,"自動停止");
       showWeight();
       resetLift();
       return;
@@ -153,17 +152,14 @@ const pourHint = document.querySelector("#pourHint");
 let armed = false;
 let firstRise = null;
 let rising = [];
-const countdownEnabled = document.querySelector("#countdownEnabled");
+
 let countdown = null;
-try { countdownEnabled.checked = localStorage.getItem("dot:countdown") !== "off"; } catch {}
-countdownEnabled.onchange = () => {
-  try { localStorage.setItem("dot:countdown", countdownEnabled.checked ? "on" : "off"); } catch {}
-};
+
 function beginCountdown() {
-  if (!countdownEnabled.checked) return setWaiting(true,readyMessage);
+
   const deadline = performance.now() + 3000;
-  countdownEnabled.disabled = toggleClock.disabled = tareMode.disabled = true;
-  pourHint.textContent = "準備中 · まだ注がないでください。";
+  toggleClock.disabled = tareMode.disabled = true;
+  pourHint.textContent = "";
   function tick() {
     const remaining = deadline - performance.now();
     if (remaining <= 0) {
@@ -182,7 +178,7 @@ function setWaiting(wait, message) {
   if (countdown !== null) {
     clearTimeout(countdown);
     countdown = null;
-    countdownEnabled.disabled = toggleClock.disabled = tareMode.disabled = false;
+    toggleClock.disabled = tareMode.disabled = false;
     paintClock();
     tare.disabled = gross === null;
     untare.disabled = offset === null || (deviceTared && offset===0);
@@ -218,6 +214,7 @@ function detectPour(now, point) {
 }
 
 function showWeight(empty = "—") {
+  untare.hidden = !!held || !!pendingTare || offset===null || (deviceTared && offset===0);
   if ((armed || countdown !== null) && gross == null) setWaiting(false, "受信値を確認できないため待機を解除しました。");
   autoPour.disabled = gross == null || started !== null || accumulated > 0;
   if (pendingTare) {
@@ -229,17 +226,16 @@ function showWeight(empty = "—") {
   updateTarget(gross, offset, held?.weight,deviceBase);
   if (held) {
     tare.disabled=untare.disabled=autoPour.disabled=true;
-    document.querySelector("#weightLabel").textContent="自動停止時の総注湯量";
+    document.querySelector("#weightLabel").textContent="総注湯量";
     weightDisplay.textContent=held.weight.toFixed(1)+" g";
     displayFlow(held);
     return;
   }
   tare.disabled = countdown !== null || gross === null;
   untare.disabled = countdown !== null || offset === null || (deviceTared && offset===0);
-  document.querySelector("#weightLabel").textContent = deviceTared ? "正味重量（Tare後）" : offset === null ? "総重量" : "正味重量（Tare後）";
+  document.querySelector("#weightLabel").textContent = deviceTared ? "正味重量" : offset === null ? "総重量" : "正味重量";
   weightDisplay.textContent = gross === null ? empty : ((gross - (offset ?? 0)) / 10).toFixed(1) + " g";
-  document.querySelector("#tareStatus").textContent = !deviceTared && gross < -43 ? "負の重量です。空のDotで本体Tareを実行してください。" : deviceTared ? "本体Tare済み · 正味上限の目安 "+(Math.max(0,MAX_TENTHS-deviceBase-(offset??0))/10).toFixed(1)+" g" : offset === null ? "容器込みで" + MAX_TENTHS / 10 + " gまで" :
-    "アプリTare " + (offset / 10).toFixed(1) + " g · 正味上限 " + ((MAX_TENTHS - offset) / 10).toFixed(1) + " g";
+  document.querySelector("#tareStatus").textContent = !deviceTared && gross < -43 ? "負の重量です。空のDotで本体Tareを実行してください。" : "";
 }
 let lastValid = -Infinity;
 let holdTimer;
@@ -306,7 +302,7 @@ function startClock(time) {
     releaseResult();
     started = time;
     curve.start();
-    setWaiting(false, "計測中 · 注湯を止めてもタイマーは続きます。");
+    setWaiting(false, "抽出中");
     paintClock();
     ticker = setInterval(paintClock, 100);
     toggleClock.textContent = "一時停止";
@@ -320,7 +316,7 @@ toggleClock.onclick = () => {
     accumulated += performance.now() - started;
     started = null;
     curve.pause(accumulated);
-    setWaiting(false, "一時停止中 · 次の抽出はリセットしてください。");
+    setWaiting(false, "一時停止中");
     clearInterval(ticker);
     paintClock();
     toggleClock.textContent = "再開";
@@ -332,7 +328,7 @@ resetClock.onclick = () => {
   accumulated = 0;
   resetAlert();
   curve.reset();
-  setWaiting(false, "器具と粉を載せてから、注湯待ちにできます。");
+  setWaiting(false, "");
   paintClock();
   toggleClock.textContent = "開始";
   resetClock.disabled = true;
@@ -418,7 +414,7 @@ async function connect(previous) {
     bluetoothDevice.addEventListener("gattserverdisconnected", handleDisconnected);
     elements.deviceName.textContent = bluetoothDevice.name || "名前なし";
 
-    setStatus("GATTサーバーへ接続しています…");
+    setStatus("Dotに接続中…");
     const server = await bluetoothDevice.gatt.connect();
     const service = await server.getPrimaryService(SERVICE_UUID);
     notifyCharacteristic = await service.getCharacteristic(NOTIFY_UUID);
@@ -426,7 +422,7 @@ async function connect(previous) {
     await notifyCharacteristic.startNotifications();
 
     setConnectionState("connected");
-    setStatus("FFF1の通知待ちです。");
+    setStatus("重量を受信中…");
     watchNotifications();
     void requestInfo(service,notifyCharacteristic);
   } catch (error) {
@@ -551,7 +547,7 @@ function handleWeight(sample,timestamp) {
     waitingForData = false;
     retry.hidden = true;
     elements.connectionBadge.textContent = "接続中";
-    setStatus("FFF1の通知を受信中です。");
+    setStatus("");
   }
   watchNotifications();
 }

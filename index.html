@@ -11,6 +11,7 @@
     <link rel="manifest" href="manifest.webmanifest?v=32" />
     <link rel="stylesheet" href="styles.css?v=27" />
     <title>Dot コーヒー抽出管理</title>
+    <style>#statusMessage:empty,#tareStatus:empty,#pourHint:empty,#curveNote:empty,#soundStatus:empty,#untare[hidden]{display:none}</style>
   </head>
   <body>
     <header class="app-header">
@@ -39,9 +40,7 @@
           <p id="dotInfo">単位未確認（g前提）</p>
           <code id="lastRejected" style="overflow-wrap:anywhere"></code>
         </details>
-        <p id="statusMessage" class="status-message" role="status" aria-live="polite">
-          接続待ちです。
-        </p>
+        <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
       </section>
 
       <section class="card brew">
@@ -58,20 +57,17 @@
         <div class="button-row">
           <select id="tareMode" aria-label="Tareの実行先" style="font-size:16px;background:white;border:1px solid var(--line);border-radius:12px;padding:6px"><option value="dot">Dot 本体</option><option value="app">アプリ</option></select>
           <button id="tare" class="button button-primary" disabled>Tare</button>
-          <button id="untare" class="button button-secondary" disabled>アプリTareを解除</button>
+          <button id="untare" hidden class="button button-secondary" disabled>Tare解除</button>
         </div>
         <div id="targetPanel">
           <div class="targetLine"><b id="goalLabel"></b><strong id="goalPercent">—</strong></div>
           <progress id="pourProgress" aria-label="注湯進捗" max="100" value="0"></progress>
           <div class="targetLine"><strong id="remaining"></strong><span id="liveRatio"></span></div>
           <p id="limitWarning" role="status" hidden></p>
-          <div class="targetLine" style="align-items:center;margin-top:8px">
-            <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="goalSound" checked style="width:20px;height:20px;accent-color:var(--success)">目標到達音</label>
-            <button id="previewSound" type="button" class="button button-secondary" style="padding:6px 14px">試聴</button>
-          </div>
+
           <small id="soundStatus" role="status"></small>
           <details id="targetEditor">
-            <summary>抽出条件の設定　<span id="goalSummary"></span></summary>
+            <summary>抽出条件　<span id="goalSummary"></span></summary>
             <form id="goalForm">
               <label>総注湯量の指定方法<select id="goalMode"><option value="water">総注湯量を直接指定</option><option value="ratio">抽出比率から計算</option></select></label>
               <div class="targetFields">
@@ -81,21 +77,20 @@
               <p id="goalPreview" aria-live="polite"></p>
               <button class="button button-primary" type="submit">設定を保存</button>
             </form>
+            <div class="button-row"><button id="previewSound" type="button" class="button button-secondary">到達音を試聴</button></div>
           </details>
           <small id="goalFeedback" role="status"></small>
         </div>
-        <p class="status-message" id="tareStatus">容器込みで1,094.1 gまで</p>
+        <p class="status-message" id="tareStatus"></p>
         <p id="tareResult" role="status" style="font-size:.85rem;color:var(--coffee)"></p>
         <button id="autoPour" class="button button-primary" disabled>Tareして注湯を待つ</button>
         <p class="status-message" id="pourHint" role="status">器具と粉を載せてから押すと、注ぎ始めにタイマーが動きます。</p>
-        <label style="display:flex;align-items:center"><input id="countdownEnabled" type="checkbox" checked style="width:22px;accent-color:var(--success)">注湯前の3秒カウントダウン</label>
-        <label style="display:flex;align-items:center"><input type="checkbox" id="stopOnLift" style="width:22px;accent-color:var(--success)">ドリッパー取り外し時の自動停止（試験版）</label>
         <button id="retry" class="button button-primary" hidden>通知停止・再接続</button>
       </section>
       <section class="card curve" aria-labelledby="curveTitle">
         <div class="section-heading"><h2 id="curveTitle">抽出曲線</h2><div><span id="curveState">開始待ち</span>　<strong id="curveTime" style="font-variant-numeric:tabular-nums">00:00.0</strong></div></div>
         <canvas id="curve" role="img" aria-label="抽出時間に対する重量と注湯流量"></canvas>
-        <p id="curveNote">Tare後にタイマーを開始すると、注湯量と注湯流量を表示します。</p>
+        <p id="curveNote"></p>
         <details id="compareDetails">
           <summary>注湯流量の比較・集計とCSV</summary>
           <div class="flowCompare">
@@ -115,10 +110,10 @@
     </main>
 
     <footer>
-      <p><span id="appVersion">v0.23.1</span></p>
+      <p><span id="appVersion">v0.23.2</span></p>
     </footer>
 
 
-    <script type="module" src="app.js?v=32"></script>
+    <script type="module" src="app.js?v=33"></script>
   </body>
 </html>

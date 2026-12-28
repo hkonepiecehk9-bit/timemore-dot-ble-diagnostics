@@ -137,24 +137,22 @@ loadForm();
 render();
 
 // 音声の準備はユーザーの操作中に行う。描画や設定の保存では発音しない。
-const sound = el("goalSound"), status = el("soundStatus");
-const soundKey = "dot:goalSound:1";
+const status=el("soundStatus");
 let audio, alertFor=createPourAlerts();
-sound.parentElement.lastChild.textContent="注湯開始音・目標到達音";
-el("previewSound").textContent="目標到達音を試聴";
+el("previewSound").textContent="到達音を試聴";
 const previewStart=el("previewSound").cloneNode(false);
 previewStart.id="previewStart";
-previewStart.textContent="注湯開始音を試聴";
+previewStart.textContent="開始音を試聴";
 previewStart.onclick=()=>prepareSound("start");
 el("previewSound").before(previewStart);
-try { sound.checked = localStorage.getItem(soundKey) !== "off"; } catch {}
+
 
 function soundError() {
   status.textContent = "音を再生できません。試聴を押して確認してください。";
 }
 
 export async function prepareSound(preview = false) {
-  if (!preview && !sound.checked) return;
+
   try {
     if (!audio || audio.state === "closed") {
       const Context = window.AudioContext || window.webkitAudioContext;
@@ -186,16 +184,11 @@ function chime(kind) {
 }
 
 el("previewSound").onclick = () => prepareSound(true);
-sound.onchange = () => {
-  status.textContent = "";
-  if (sound.checked) prepareSound();
-  try { localStorage.setItem(soundKey,sound.checked ? "on" : "off"); }
-  catch { status.textContent = "音の設定は今回のみ有効です。"; }
-};
+
 
 export function resetAlert() { alertFor=createPourAlerts(); }
 export function checkAlert(netTenths,ms) {
   const state=pourState(goal.pours,Math.floor(ms/1000),netTenths);
   const cue=alertFor(state,netTenths,goal.target);
-  if (cue && sound.checked) chime(cue);
+  if (cue) chime(cue);
 }

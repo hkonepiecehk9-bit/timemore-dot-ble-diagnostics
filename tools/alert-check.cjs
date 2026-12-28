@@ -21,10 +21,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  });
  await p.goto("https://localhost/");
  await p.selectOption("#tareMode","app");
- await p.uncheck("#countdownEnabled");
  const click=id=>p.click("#"+id),read=id=>p.textContent("#"+id),emit=n=>p.evaluate(n=>window.emit(n),n);
 
 
+ await p.evaluate(()=>{localStorage.setItem("dot:goalSound:1","off");localStorage.setItem("dot:countdown","off")});
  await p.evaluate(()=>localStorage.setItem("dot:target:1",JSON.stringify({method:"water",beans:11,value:160,pours:[{at:0,tenths:400},{at:5,tenths:1200}]})));
  await p.clock.install();
  await p.reload();await p.selectOption("#tareMode","app");
@@ -33,6 +33,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  const press=id=>p.evaluate(id=>document.getElementById(id).click(),id);
  const sounds=()=>p.evaluate(()=>window.tones);
  await emit(1000);await press("autoPour");
+ assert.equal(await read("clock"),"3");
+ for(let i=0;i<3;i++){await p.clock.runFor(1000);await emit(1000)}
  assert.deepEqual(await sounds(),[587]);
  await emit(1010);await p.clock.runFor(200);await emit(1030);
  await emit(1400);await emit(1399);await emit(1420);
