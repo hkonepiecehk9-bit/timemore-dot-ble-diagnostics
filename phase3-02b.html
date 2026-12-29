@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dot ｜ 抽出準備・レシピ｜試作02B</title>
+<style>
+/* Standalone copy of the Dot scale so the demo can travel as one file. */
+:root {
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+  --paper:#f7f5ef; --ink:#172e29; --muted:#475d56; --line:#cbd7d0;
+  --accent:#11624e; --on:white; --blue:#215998; --orange:#923f0d;
+  --violet:#69439a; --border:#60736b; --halo:.14;
+  color-scheme:light;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",system-ui,sans-serif;
+}
+:root.dark {
+  color-scheme:dark;
+  --paper:#101a18; --ink:#fffaf1; --muted:#c1d1cb; --line:#425851;
+  --accent:#93e5bf; --on:#102821; --blue:#99cbff; --orange:#ffbe8b;
+  --violet:#d4b8ff; --border:#92ada2; --halo:.12;
+}
+* {box-sizing:border-box; min-width:0}
+body {
+  margin:0; color:var(--ink); background:var(--paper); font-size:1.0625rem;
+  font-variant-numeric:tabular-nums; line-height:1.45; overflow-wrap:anywhere;
+  padding:max(var(--s3),env(safe-area-inset-top)) max(var(--s5),env(safe-area-inset-right))
+    max(var(--s6),env(safe-area-inset-bottom)) max(var(--s5),env(safe-area-inset-left));
+}
+main {max-width:64rem; margin:auto; container-type:inline-size}
+h1,h2,p,figure {margin:0}
+h1 {font-size:2rem; letter-spacing:-.04em}
+h2 {font-size:1.25rem}
+button,select,input {font:inherit; margin:0; color:inherit; min-height:48px; cursor:pointer; accent-color:var(--accent)}
+button,select {background:transparent; border:1px solid var(--border); border-radius:12px; font-weight:650; padding:var(--s2) var(--s3)}
+button {color:var(--accent)}
+button:active {opacity:.73}
+:focus-visible {outline:3px solid var(--blue); outline-offset:3px}
+svg {display:block}
+header,.flex,.axes,.tools,.legend,.actions {display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap}
+header,.axes,.tools {justify-content:space-between}
+header {margin-bottom:var(--s3)}
+.tag {font-size:.875rem; color:var(--muted); border:1px solid var(--border); padding:0 var(--s2); border-radius:99px}
+#theme {border:0; display:flex; align-items:center; gap:var(--s2); font-size:.875rem; color:var(--ink)}
+.dark #moon,html:not(.dark) #sun {display:none}
+.stage {display:grid; gap:var(--s4); align-items:center; grid-template-columns:minmax(0,1fr)}
+.hero {text-align:center; container-type:inline-size}
+.dial {
+  position:relative; isolation:isolate; width:min(100%,23rem,max(17rem,44svh)); aspect-ratio:1;
+  margin:auto; display:grid; place-items:center; container-type:inline-size;
+}
+.dial>svg,.dial:before {position:absolute; inset:0; width:100%; height:100%; z-index:-1}
+.dial:before {content:""; background:radial-gradient(closest-side,var(--phase),transparent); opacity:var(--halo)}
+.face {text-align:center; width:84%; padding-block:var(--s5)}
+#phase {display:inline-block; border-radius:99px; padding:var(--s1) var(--s3); color:var(--on); background:var(--phase); font-weight:700}
+#left {font-size:clamp(2rem,24cqi,6rem); line-height:1.24; letter-spacing:-.05em; font-weight:750; display:block}
+#guide {font-size:clamp(1rem,5.6cqi,1.375rem); font-weight:650}
+#mass {font-size:clamp(2rem,16cqi,4rem); font-weight:750; line-height:1.2; letter-spacing:-.04em; margin-top:var(--s3)}
+#rest {color:var(--muted); font-weight:600}
+.data {display:grid; gap:var(--s4); grid-template-columns:minmax(0,1fr)}
+.stats {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); border-block:1px solid var(--line); padding-block:var(--s3); gap:var(--s2); text-align:center}
+.stats span,.axes,.legend,.note {font-size:.875rem; color:var(--muted)}
+.stats strong {display:block; font-size:clamp(1.5rem,8cqi,2.75rem); line-height:1.2}
+.actions button {min-height:56px; flex:1 1 5rem}
+#play {flex:2 1 8rem; background:var(--accent); color:var(--on); border-color:transparent; display:flex; align-items:center; justify-content:center; gap:var(--s2)}
+#play svg {flex:none}
+figure {order:2}
+.legend {margin-left:auto; gap:var(--s3)}
+.legend span:before {content:""; display:inline-block; vertical-align:middle; width:20px; margin-right:var(--s1); border-top:3px solid var(--accent)}
+.legend span+span:before {border-top:3px dashed var(--blue)}
+.plot {position:relative; margin-block:var(--s2); height:clamp(140px,25svh,248px)}
+.plot svg {width:100%; height:100%; overflow:visible}
+.axes {margin-block:var(--s2); font-size:.875rem}
+.controls {border-top:1px solid var(--line); margin-top:var(--s5); padding-top:var(--s4)}
+#seek {width:100%; display:block}
+.steps {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s2)}
+.steps button {flex:1 1 4rem; padding:var(--s1); font-size:.875rem; color:var(--muted)}
+.steps [aria-pressed=true] {border:2px solid var(--phase); color:var(--phase); text-decoration:underline; text-underline-offset:4px}
+.note {margin-top:var(--s3)}
+@container (min-width:40rem) {
+  .steps {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .stage {grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap:var(--s6)}
+  .data {border-left:1px solid var(--line); padding-left:var(--s6); gap:var(--s5)}
+  .stats {border-top:0; padding-top:0}
+  figure {order:0}
+  .dial {width:min(100%,26rem,max(16rem,55svh))}
+  .stats strong {font-size:clamp(1.5rem,4cqi,2.75rem)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #arc,#tip {transition:background-color .25s,color .25s,stroke .25s}
+}
+[hidden]{display:none!important}
+nav,.bar{display:flex;gap:var(--s2);flex-wrap:wrap}
+nav{margin-bottom:var(--s4);border-block:1px solid var(--line);padding-block:var(--s2)}
+nav button{flex:1 1 4rem;border:0;padding:var(--s1);font-size:.94rem}
+nav button[aria-current],.cta{background:var(--accent);color:var(--on);border-color:transparent}
+#pages{max-width:52rem;margin:auto}
+.stack,.pair,.list,.editRow{display:grid;gap:var(--s3)}
+.stack{gap:var(--s4)}
+.pair,.list{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+.editRow{grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));align-items:end}
+.panel{border:1px solid var(--line);padding:var(--s4);border-radius:16px;align-content:start}
+.panel h3{margin:0;font-size:1.25rem}
+#pages label{display:grid;gap:var(--s1);font-size:.94rem;font-weight:600}
+#pages input,#pages select,textarea{background:var(--paper);border:1px solid var(--border);border-radius:12px;color:inherit;font:inherit;font-size:1.0625rem;padding:var(--s2);width:100%}
+#pages .bar>*{flex:1 1 7rem}
+.muted{color:var(--muted);font-size:.94rem}
+.big{font-size:clamp(1.5rem,6cqi,2.5rem);font-weight:700;letter-spacing:-.03em}
+#review{width:100%;margin-block:var(--s3)}
+#delta{text-align:center;font-size:.94rem;font-weight:600;color:var(--accent)}
+#caption{margin-bottom:var(--s2)}
+#notice{margin-bottom:var(--s3)}
+#notice:empty{display:none}
+#pages button{min-height:48px}
+/* Prep and recipe study */
+:root{--wash:#e3eee6;--peach:#f4e6d8}
+:root.dark{--wash:#1a372e;--peach:#392d25}
+#pages{max-width:58rem}
+.plan{display:grid;gap:var(--s5);align-items:start}
+.summaryCard{padding:var(--s4);background:var(--wash);border-radius:16px;display:grid;gap:var(--s3)}
+.summaryCard h3,.plan h3{margin:0;font-size:1.125rem}
+#pages .quiet{border:0;padding:var(--s1) var(--s2);text-decoration:underline;text-underline-offset:4px;font-size:.94rem}
+.amount{font-size:clamp(2.75rem,11cqi,4rem);font-weight:720;line-height:1;letter-spacing:-.04em}
+.amount small{font-size:1.5rem;letter-spacing:0}
+.metrics{display:flex;justify-content:space-between;gap:var(--s2);flex-wrap:wrap}
+.metrics b{display:block;font-size:1.2rem}
+.metrics span,.hint{color:var(--muted);font-size:.875rem}
+#pages .plan select{background-color:var(--paper)}
+#pages .plan button.cta{min-height:56px}
+#pages .rowControl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:var(--s3)}
+#pages .rowControl label{align-content:start}
+.plan table{width:100%;border-collapse:collapse;text-align:right}
+.plan th,.plan td{padding-block:var(--s3);border-bottom:1px solid var(--line)}
+.plan th{font-size:.875rem;color:var(--muted);font-weight:500}
+.plan :is(td,th):first-child{text-align:left}
+.plan td:last-child{font-weight:700;color:var(--accent)}
+.plan td:first-child{font-weight:650}
+.plan td small{display:block;font-weight:400;color:var(--muted);font-size:.875rem}
+#rows{gap:var(--s1)}
+#rows .panel{padding:0 0 var(--s3);border:0;border-radius:0;border-bottom:1px solid var(--line);gap:var(--s1)}
+#rows .editRow{grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr));gap:var(--s2)}
+#rows .tools b{font-size:.94rem}
+#rows button{color:var(--orange)}
+#rows .hint{color:var(--accent);font-weight:650}
+#pages input[aria-invalid=true],#pages select[aria-invalid=true]{border:2px solid var(--orange)}
+#error:empty{display:none}
+#error:not(:empty){padding:var(--s3);color:var(--orange);background:var(--peach);border-radius:12px}
+#pages input:read-only{color:var(--muted);border-style:dashed}
+#profile{width:100%;height:96px}
+@container(min-width:40rem){
+.plan{grid-template-columns:minmax(0, .95fr) minmax(0,1.05fr);gap:var(--s6)}
+}
+@container(max-width:39.99rem){
+  .plan td,.plan th{padding-block:var(--s2)}
+  .plan td small{display:inline;margin-left:var(--s2)}
+}
+fieldset{margin:0;min-inline-size:0}
+legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+summary{cursor:pointer;padding-block:var(--s3);font-weight:650;color:var(--accent);min-height:48px}
+details{border-block:1px solid var(--line)}
+details[open]{padding-bottom:var(--s3)}
+button:disabled{background:var(--line);color:var(--ink);cursor:not-allowed}
+.warn:not(:empty),#error:not(:empty){padding:var(--s2);font-size:.94rem;border-radius:12px;color:var(--orange);background:var(--peach)}
+.warn:empty,#rows:empty{display:none}
+.segments,.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+.inputs{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.segments button{padding:var(--s1)}
+.segments [aria-pressed=true]{background:var(--wash);border:2px solid var(--accent);text-decoration:underline;text-underline-offset:4px}
+#summary,#balance,.summaryCard strong{font-weight:700}
+#preview{display:grid;gap:var(--s2)}
+#pages .tools{gap:var(--s1)}
+#pages button:disabled{border-color:var(--line)}
+#begin,#save{font-size:1.0625rem}
+#pages .bar #save{flex-grow:2}
+#pages .plan .bar button{flex-basis:auto}
+#notice{color:var(--accent)}
+#pages h2:focus{outline:0}
+#rows .panel{border-radius:0}
+#pages .stack{align-content:start}
+#pages #save{min-width:0}
+@container(min-width:40rem){
+  .plan{grid-template-columns:minmax(0, .92fr) minmax(0,1.08fr)}
+}
+@media(min-height:800px){@container(min-width:40rem){
+  .intro:not(:has(details[open])){position:sticky;top:var(--s4)}
+}}
+.plan:has(#begin){gap:var(--s3)}
+#pages>div:has(#begin)>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pages .plan:has(#begin) .stack{gap:var(--s2)}
+#pages .plan:has(#begin) .summaryCard{gap:var(--s2)}
+#pages .plan:has(#begin) .tools.hint{padding-inline:var(--s2)}
+#rows .hint{font-size:.94rem;line-height:1.6}
+#rows fieldset{container-type:inline-size}
+@container(min-width:28rem){.inputs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="flex"><h1>Dot</h1><b class="tag">試作 02B · 模擬</b></div>
+  <button id="theme">
+    <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true">
+      <path id="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+      <g id="sun"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+    </svg><span id="themeText">ダークに切替</span>
+  </button>
+</header>
+<nav aria-label="メニュー"><button id="prep">抽出準備</button><button id="library">レシピ</button></nav>
+<p id="notice" role="status"></p>
+<section id="pages"></section>
+<section id="sim" hidden>
+<p id="caption" class="muted"></p>
+<div class="stage">
+  <section class="hero" aria-label="抽出ガイド">
+    <div class="dial">
+      <svg viewBox="0 0 360 360" aria-hidden="true">
+        <circle cx="180" cy="180" r="170" fill="none" stroke="var(--phase)" stroke-opacity=".28" stroke-width="3"/>
+        <g id="marks" stroke="var(--muted)"></g>
+        <circle id="arc" cx="180" cy="180" r="170" transform="rotate(-90 180 180)" fill="none" stroke="var(--phase)" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/>
+        <circle id="tip" cx="180" cy="10" r="8" stroke-width="4" stroke="var(--phase)" fill="var(--paper)"/>
+      </svg>
+      <div class="face">
+        <span id="phase" role="status"></span>
+        <strong id="left" role="timer" aria-label="工程の残り時間"></strong>
+        <p id="guide"></p>
+      </div>
+    </div>
+    <p id="mass"><span id="grams"></span> g</p>
+    <p id="rest"></p><p id="delta"></p>
+  </section>
+  <div class="data">
+    <div class="stats">
+      <div><span>経過時間</span><strong id="elapsed"></strong></div>
+      <div><span>模擬注湯流量</span><strong><span id="flow" style="font:inherit;color:inherit"></span> g/s</strong></div>
+    </div>
+    <figure>
+      <div class="flex"><h2>抽出曲線</h2><div class="legend"><span>模擬重量</span><span id="comparisonKey">目標</span></div></div>
+      <div class="axes"><span id="ceiling"></span><span>累積注湯量</span></div>
+      <div class="plot">
+        <svg viewBox="0 0 480 200" preserveAspectRatio="none" role="img" aria-label="模擬注湯の累積重量は実線、目標は破線。">
+          <path d="M0 0H480M0 50H480M0 100H480M0 150H480M0 200H480M0 0V200M120 0V200M240 0V200M360 0V200M480 0V200" stroke="var(--line)" fill="none"/>
+          <path id="weightLine" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/>
+          <path id="flowLine" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" fill="none"/>
+          <path id="cursor" stroke="var(--muted)" stroke-dasharray="3 4" d="M0 0V200"/>
+        </svg>
+      </div>
+      <div class="axes" id="times"></div>
+    </figure>
+    <div class="actions"><button id="pause" class="cta">一時停止</button><button id="end">計測終了</button></div>
+  </div>
+</div>
+
+</section>
+<p class="note">試作02B · すべて模擬データです。再読み込みで初期状態に戻ります。BLE接続・本番データへのアクセスなし。</p>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function theme(dark) {
+  document.documentElement.classList.toggle('dark',dark);
+  el('themeText').textContent=dark?'ライトに切替':'ダークに切替';
+}
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+el('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+for(let i=0;i<60;i++){
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  const major=i%5===0;
+  for(const [key,value] of Object.entries({x1:180,x2:180,y1:19,y2:major?35:26,transform:'rotate('+i*6+' 180 180)','stroke-width':major?2:1,opacity:major?1:.6})) line.setAttribute(key,value);
+  el('marks').append(line);
+}
+const copy=o=>JSON.parse(JSON.stringify(o));
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const grams=n=>n/10+' g';
+const total=r=>r.method==='water'?Math.round(r.value*10):Math.round(Math.round(r.beans*10)*Math.round(r.value*100)/100);
+const ratio=r=>'1 : '+ +(total(r)/Math.round(r.beans*10)).toFixed(2);
+const targetOK=r=>r.beans>=.1&&r.beans<=1094.1&&total(r)>0&&total(r)<=10941;
+function distribute(weights,target){
+  const sum=weights.reduce((a,b)=>a+b,0);
+  let cumulative=0,prev=0;
+  return weights.map(w=>{
+    cumulative+=w;
+    const next=Math.round(cumulative*target/sum), amount=next-prev;
+    prev=next;
+    return amount;
+  });
+}
+const recipes=[
+  {name:'朝のハンドドリップ',method:'ratio',value:16,beans:15,mode:'each',finish:150,dripper:'円すい型',temp:92,grind:'中細挽き',memo:'朝の一杯',rows:[{at:0,d:15,g:450},{at:30,d:30,g:950},{at:75,d:35,g:1000}]},
+  {name:'二投のドリップ',method:'water',value:190,beans:13,mode:'total',rows:[{at:5,g:400},{at:35,g:1500}]},
+  {name:'自由に注ぐ',method:'water',value:200,beans:12,mode:'each',rows:[]}
+];
+let source=copy(recipes[0]), active=copy(source), busy=false, dirty=false, connected=true;
+const pages=el('pages');
+const tabs=[el('prep'),el('library')];
+function screen(tab,title,html,msg=''){
+  dirty=false;
+  tabs.forEach((b,i)=>i===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  pages.hidden=!title;
+  el('sim').hidden=!!title;
+  pages.innerHTML=title?`<div class="stack"><h2 tabindex="-1">${title}</h2>${html}</div>`:'';
+  el('notice').textContent=msg;
+  if(title)pages.querySelector('h2').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+tabs.forEach((b,i)=>b.onclick=()=>{
+  if(busy){el('notice').textContent='計測中は条件を変更できません。先に計測を終了してください。';return}
+  if(!dirty||confirm('編集中の内容を破棄しますか？'))i?library():home();
+});
+function schedule(r){
+  let sum=0;
+  if(!r.rows.length)return '<p class="muted">各投の指定なし。総注湯量を目安に注ぎます。</p>';
+  return `<table aria-label="注湯スケジュール"><thead><tr><th>開始</th><th>注湯時間</th><th>各投</th><th>累計</th></tr></thead><tbody>${r.rows.map((p,i)=>`<tr><td>${clock(p.at)}<small>第${i+1}投</small></td><td>${p.d?p.d+'秒':'—'}</td><td>${grams(p.g)}</td><td>${grams(sum+=p.g)}</td></tr>`).join('')}</tbody></table>`;
+}
+function home(msg=''){
+  const r=active;
+  screen(0,'抽出の準備',`<div class="plan">
+  <div class="stack">
+    <div class="summaryCard">
+      <div class="tools"><h3>${esc(r.name)}</h3><button class="quiet" id="choose">レシピを選択</button></div>
+      <div class="tools"><div><span class="hint">目標総注湯量</span><div class="amount">${total(r)/10} <small>g</small></div></div>
+      <svg viewBox="0 0 110 96" width="104" height="92" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="M14 14H92L66 53H40Z" fill="var(--paper)"/><path d="M87 22Q110 16 97 33Q90 41 76 39M28 21L46 46M45 21L51 46M63 21L57 46M79 21L63 46M25 55H81"/>
+          <path d="M36 59L25 81Q23 89 34 89H72Q83 89 81 81L70 59M74 65Q97 59 89 76L81 81"/>
+          <path d="M32 81L35 75Q45 71 53 75T71 75L74 82H32Z" fill="var(--accent)"/><path d="M53 59v6"/>
+        </svg></div>
+      <div class="metrics"><div><span>粉量</span><b>${r.beans} g</b></div><div><span>抽出比率</span><b>${ratio(r)}</b></div>${r.finish?`<div><span>抽出終了予定</span><b>${clock(r.finish)}</b></div>`:''}</div>
+      <button id="dose">今回の粉量を変更</button>
+    </div>
+    <div class="tools hint"><span id="status"></span><button id="link" class="quiet"></button></div>
+  </div>
+  <div class="stack">
+    <div class="tools"><h3>注湯スケジュール</h3><button class="quiet" id="duplicate">複製して調整</button></div>
+    ${schedule(r)}
+    
+    <p id="warn" class="warn" role="alert"></p>
+    <button class="cta" id="begin">Tareして注湯を待つ</button>
+    <p class="hint">模擬動作です。3秒後に注湯例を5倍速で再生します。</p>
+    <details><summary>計測オプション</summary><div class="stack">
+      <label>Tareの実行先（表示例）<select><option>Dot 本体</option><option>アプリ</option></select></label>
+      <button id="manual">手動タイマーを開始</button>
+      <div class="bar"><button id="tone1">開始音を試聴</button><button id="tone2">到達音を試聴</button></div>
+      <p class="hint" id="sound" role="status">試作専用の確認音です。</p>
+      <p>抽出液重量　—</p><p class="hint">試作版ではサーバーの重量を計測しません。</p>
+    </div></details>
+  </div></div>`,msg);
+  el('choose').onclick=()=>library();
+  el('dose').onclick=dose;
+  el('duplicate').onclick=()=>edit(-1,true);
+  function connection(){
+    el('status').textContent=connected?'模擬接続中 · 電池 82%':'未接続（模擬）';
+    el('link').textContent=connected?'切断を試す':'模擬接続';
+    el('warn').textContent=connected?'':'未接続です。自動開始には接続が必要です。';
+    el('begin').disabled=!connected;
+  }
+  el('link').onclick=()=>{connected=!connected;connection()};
+  connection();
+  el('begin').onclick=()=>start(false);
+  el('manual').onclick=()=>start(true);
+  ['tone1','tone2'].forEach((id,i)=>el(id).onclick=async()=>{
+    try{
+      const ctx=new AudioContext();
+      await ctx.resume();
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.frequency.value=i?880:530;
+      gain.gain.value=.06;
+      gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.32);
+      osc.connect(gain).connect(ctx.destination);
+      osc.onended=()=>ctx.close();osc.start();osc.stop(ctx.currentTime+.34);
+      el('sound').textContent=i?'到達音の例を再生しました':'開始音の例を再生しました';
+    }catch{el('sound').textContent='この環境では音を再生できません。'}
+  });
+}
+
+function dose(){
+  screen(0,'今回の粉量を変更',`<div class="plan"><div class="stack">
+    <label>今回の粉量（g）<input id="daily" type="number" inputmode="decimal" min=".1" max="1094.1" step=".1" required value="${active.beans}"></label>
+    <p class="muted">元の配分を基準に再計算します。登録済みのレシピと各投の時刻は変わりません。</p></div>
+    <div class="stack"><div id="comparison" aria-live="polite"></div><div class="bar"><button id="cancel">キャンセル</button><button id="apply" class="cta">今回だけ適用</button></div></div></div>`);
+  let next;
+  function preview(){
+    next=copy(source);
+    next.beans=el('daily').valueAsNumber;
+    if(next.method==='water')next.value=Math.round(total(source)*Math.round(next.beans*10)/Math.round(source.beans*10))/10;
+    const values=distribute(source.rows.map(p=>p.share??p.g),total(next));
+    next.rows.forEach((p,i)=>p.g=values[i]);
+    const invalid=!el('daily').validity.valid||!targetOK(next)||values.some(g=>g<=0);
+    el('apply').disabled=invalid;
+    const row=(label,before,after)=>`<tr><td>${label}</td><td>${before}</td><td>${after}</td></tr>`;
+    el('comparison').innerHTML=invalid?'<p class="warn">粉量を確認してください。総量と各投が計測範囲に収まる値にしてください。</p>':`<table><thead><tr><th>項目</th><th>変更前</th><th>変更後</th></tr></thead><tbody>${row('総注湯量',grams(total(active)),grams(total(next)))}${row('抽出比率',ratio(active),ratio(next))}${values.map((g,i)=>row(`第${i+1}投`,grams(active.rows[i].g),grams(g))).join('')}</tbody></table>`;
+  }
+  el('daily').oninput=()=>{dirty=true;preview()};
+  preview();
+  el('cancel').onclick=()=>home();
+  el('apply').onclick=()=>{active=next;home('今回の粉量を適用しました。')};
+}
+function library(msg=''){
+  screen(1,'レシピ',`<button id="new">＋ 新規レシピ</button><div class="list">${recipes.map((r,i)=>`<article class="panel stack"><h3>${esc(r.name)}</h3>
+    <p>${r.beans} g の粉 · ${grams(total(r))} の湯 · ${r.rows.length?r.rows.length+'投':'総量のみ'}</p>
+    <button class="cta" data-use="${i}">このレシピを使う</button><div class="bar"><button data-edit="${i}">編集</button><button data-del="${i}">削除</button></div></article>`).join('')}</div>`,msg);
+  el('new').onclick=()=>edit(-1);
+  pages.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{
+    source=copy(recipes[b.dataset.use]);active=copy(source);home('抽出条件に適用しました。');
+  });
+  pages.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(+b.dataset.edit));
+  pages.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(confirm('一覧から削除しますか？ 適用中の条件はそのまま残ります。')){
+      recipes.splice(+b.dataset.del,1);library('削除しました。');
+    }
+  });
+}
+function edit(index,duplicate=false){
+  const r=copy(recipes[index]||active);
+  if(index<0){
+    r.name='';
+    if(duplicate){
+      const base=active.name.slice(0,49)+' のコピー';
+      r.name=base;
+      let n=2;
+      while(recipes.some(item=>item.name===r.name))r.name=base+' '+n++;
+    }
+  }
+  function num(id,label,value,min,step=1,max=null,optional=false){
+    return `<label>${label}<input name="${id}" type="number" inputmode="${step===1?'numeric':'decimal'}" step="${step}" min="${min}" ${max===null?'':`max="${max}"`} ${optional?'':'required'} value="${value??''}"></label>`;
+  }
+  const input=(name,label,max)=>`<label>${label}<input name="${name}" maxlength="${max}" value="${esc(name==='title'?r.name:r[name])}"></label>`;
+  screen(1,duplicate?'複製して調整':index<0?'新規レシピ':'レシピを編集',`
+    <form class="plan" novalidate>
+    <div class="stack intro">
+      ${input('title','レシピ名',60)}
+      <label>総注湯量の指定方法<select name="method"><option value="water">総注湯量を直接指定</option><option value="ratio">抽出比率から計算</option></select></label>
+      <div class="rowControl">${num('beans','粉量（g）',r.beans,.1,.1,1094.1)}${num('target','<span id="unit"></span>',r.value,.1,.1)}</div>
+      <div class="summaryCard">
+        <div class="tools"><strong id="goal"></strong><span id="ratio"></span></div>
+        <div id="preview"></div>
+      </div>
+      ${num('finish','抽出終了予定（秒・任意）',r.finish,1,1,null,true)}
+      <details><summary>詳細（器具・温度・メモ）</summary><div class="stack">
+        ${input('dripper','ドリッパー',50)}${num('temp','注湯温度（℃）',r.temp,0,.1,100,true)}${input('grind','挽き目',60)}
+        <label>メモ<textarea name="memo" rows="3" maxlength="1000">${esc(r.memo)}</textarea></label>
+      </div></details>
+    </div>
+    <div class="stack">
+      <h3>各投の計画</h3>
+      <div id="modes" class="segments" role="group" aria-label="注湯量の指定方法">
+        <button type="button" data-mode="each">各投</button><button type="button" data-mode="total">累計</button><button type="button" data-mode="percent">割合</button>
+      </div>
+      <p class="hint">開始は抽出開始からの分・秒です。注湯時間は任意です。</p>
+      <div id="rows" class="stack"></div><button id="add" type="button">＋ 投を追加</button>
+      <p id="balance" role="status"></p><p id="error" role="alert"></p>
+      <div class="bar"><button type="button" id="cancel">キャンセル</button><button class="cta" id="save">${duplicate?'新規レシピとして保存':'保存'}</button></div>
+    </div></form>`);
+  const form=pages.querySelector('form'), field=name=>form.elements.namedItem(name);
+  const list=()=>[...el('rows').children];
+  let mode=r.mode, lastMethod=r.method;
+  field('method').value=r.method;
+  function method(){
+    const direct=field('method').value==='water';
+    const v=field('target');
+    if(lastMethod!==field('method').value){
+      const beans=field('beans').valueAsNumber;
+      if(beans>0&&v.valueAsNumber>0)v.value=direct?Math.round(beans*10*v.valueAsNumber)/10:+(v.valueAsNumber/beans).toFixed(2);
+      lastMethod=field('method').value;
+    }
+    v.min=v.step=direct?'.1':'.01';
+    el('unit').textContent=direct?'目標総注湯量（g）':'抽出比率（粉1に対して）';
+  }
+  method();
+  function add(p={}){
+    const row=document.createElement('fieldset');
+    row.className='panel stack';
+    row.innerHTML=`<legend></legend><div class="tools"><b></b><button type="button" class="quiet">削除</button></div>
+      <div class="inputs">${num('min','開始（分）',p.at==null?'':Math.floor(p.at/60),0)}${num('sec','開始（秒）',p.at==null?'':p.at%60,0,1,59)}
+      ${num('duration','注湯時間（秒）',p.d,1,1,null,true)}${num('amount','<span></span>',null,.1,.1)}</div>
+      <small class="hint"></small><p class="warn"></p>`;
+    row.querySelector('button').onclick=()=>{row.remove();dirty=true;refresh();el('add').focus()};
+    el('rows').append(row);
+  }
+  function format(row){
+    const a=row.elements.amount;
+    a.min=a.step=mode==='percent'?'.01':'.1';
+    a.parentNode.querySelector('span').textContent={each:'各投（g）',total:'累計（g）',percent:'割合（%）'}[mode];
+  }
+  function setAmounts(rows){
+    const pct=rows.every(p=>p.share!=null)?rows.map(p=>p.share):distribute(rows.map(p=>p.g),10000);
+    let net=0;
+    list().forEach((row,i)=>{
+      format(row);
+      const p=rows[i];net+=p.g;
+      row.elements.amount.value=mode==='percent'?pct[i]/100:mode==='total'?net/10:p.g/10;
+    });
+  }
+  r.rows.forEach(add);
+  setAmounts(r.rows);
+  function refresh(){
+    const item={name:field('title').value.trim(),method:field('method').value,beans:field('beans').valueAsNumber,value:field('target').valueAsNumber,mode,rows:[]};
+    const target=total(item);
+    const validTarget=targetOK(item)&&field('target').validity.valid&&field('beans').validity.valid;
+    const errors=[];
+    el('error').textContent='';
+    for(const n of ['dripper','grind','memo','temp'])item[n]=field(n).value;
+    if(field('finish').value)item.finish=field('finish').valueAsNumber;
+    if(!validTarget)errors.push('粉量と目標総注湯量を確認してください（0.1〜1094.1 g）。');
+    if(!field('temp').validity.valid)errors.push('詳細の注湯温度を0〜100℃で入力してください。');
+    if(!field('finish').validity.valid||item.finish&&!Number.isSafeInteger(item.finish))errors.push('抽出終了予定は正の整数秒です。');
+    let net=0,pct=0,amountOK=validTarget;
+    const nodes=list();
+    nodes.forEach((row,i)=>{
+      const {min,sec,duration,amount}=row.elements;
+      const at=min.valueAsNumber*60+sec.valueAsNumber;
+      const d=duration.value?duration.valueAsNumber:null;
+      const p={at};
+      if(d!==null)p.d=d;
+      const err=[];
+      if(!min.validity.valid||!sec.validity.valid||!Number.isSafeInteger(at))err.push('開始を分・秒で入力してください。');
+      if(!duration.validity.valid||d!==null&&!Number.isSafeInteger(d))err.push('注湯時間は正の整数秒です。');
+      const prev=item.rows.at(-1);
+      if(prev&&at<=prev.at)err.push('前の投より後に開始してください。');
+      else if(prev?.d&&at<prev.at+prev.d)err.push('第'+i+'投と'+(prev.at+prev.d-at)+'秒重複');
+      if(i===nodes.length-1&&item.finish&&(at>=item.finish||d&&at+d>item.finish))err.push('抽出終了予定を確認してください。');
+      const v=Math.round(amount.valueAsNumber*(mode==='percent'?100:10));
+      if(mode==='percent'){pct+=v;p.share=v}
+      p.g=mode==='percent'?Math.round(pct*target/10000)-net:mode==='total'?v-net:v;
+      if(!amount.validity.valid||!Number.isSafeInteger(p.g)||p.g<=0){
+        amountOK=false;
+        err.push(mode==='total'?'累計は前の投より大きくしてください。':'各投が0.1 g以上になるよう入力してください。');
+      }
+      net+=p.g;
+      item.rows.push(p);
+      row.querySelector('legend').textContent='第'+(i+1)+'投';
+      row.querySelector('button').setAttribute('aria-label','第'+(i+1)+'投を削除');
+      row.querySelector('b').textContent='第'+(i+1)+'投　'+(Number.isSafeInteger(at)&&at>=0?clock(at):'—');
+      row.querySelector('.warn').textContent=err.join(' ');
+      if(err.length)errors.push('第'+(i+1)+'投の入力を確認してください。');
+      row.querySelector('small').textContent=amountOK?`各投 ${grams(p.g)}　累計 ${grams(net)}　目標平均注湯流量 ${d>0&&duration.validity.valid?(p.g/10/d).toFixed(1)+' g/s':'—'}`:'各投 —　累計 —';
+    });
+    item.rows.forEach((p,i)=>{
+      const next=item.rows[i+1];
+      const gap=(next?.at??item.finish)-p.at-p.d;
+      if(p.d&&gap>=0&&Number.isSafeInteger(gap))nodes[i].querySelector('small').textContent+=`　${next?'次の注湯まで':'終了予定まで'} ${gap}秒`;
+    });
+    let balance=!nodes.length?'各投なし · 総量のみ':!amountOK?'湯量を確認してください。':`目標 ${grams(target)} ／ 合計 ${grams(net)}`;
+    if(nodes.length&&amountOK){
+      if(mode==='percent')balance+=` ／ ${pct/100}%`;
+      if(net!==target)balance+=' ／ '+grams(Math.abs(net-target))+(net>target?'超過':'不足');
+      if(mode==='percent'&&pct!==10000){balance+=' · 合計100%にしてください';amountOK=false}
+      if(!amountOK||net!==target){amountOK=false;errors.push(balance)}
+    }
+    el('balance').textContent=balance;
+    el('balance').className=amountOK?'':'warn';
+    el('goal').textContent='目標 '+(validTarget?grams(target):'—');
+    el('ratio').textContent=validTarget?ratio(item):'';
+    el('preview').innerHTML=errors.length?`<p class="warn">${errors[0]}</p>`:chart(item);
+    el('save').disabled=!!errors.length;
+    el('modes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+    return {item,amountOK,errors};
+  }
+  el('modes').onclick=e=>{
+    const m=e.target.dataset.mode;
+    if(!m||mode===m)return;
+    const {item,amountOK}=refresh();
+    if(!amountOK&&item.rows.length){el('error').textContent='合計を目標に合わせてから切り替えてください。';return}
+    mode=m;dirty=true;setAmounts(item.rows);refresh();
+  };
+  el('add').onclick=()=>{
+    const prev=refresh().item.rows.at(-1);
+    add({at:prev?prev.at+(prev.d||30):0});
+    format(list().at(-1));dirty=true;refresh();list().at(-1).elements.min.focus();
+  };
+  form.oninput=()=>{dirty=true;method();refresh()};
+  field('method').onchange=form.oninput;
+  el('cancel').onclick=()=>duplicate?home():library();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const {item,errors}=refresh();
+    if(errors.length)return;
+    if(!item.name||recipes.some((v,i)=>i!==index&&v.name===item.name)){
+      el('error').textContent='他のレシピと異なる名前を入力してください。';
+      field('title').focus();return;
+    }
+    if(index<0)recipes.unshift(item);else recipes[index]=item;
+    library('保存しました。「このレシピを使う」で適用できます。');
+  };
+  refresh();
+}
+const complete=r=>r.rows.length&&r.rows.every(p=>p.d);
+const endOf=r=>r.finish??(r.rows.at(-1).at+r.rows.at(-1).d);
+function targetAt(r,t){
+  return r.rows.reduce((sum,p)=>sum+p.g*Math.min(1,Math.max(0,(t-p.at)/p.d)),0);
+}
+function line(r,end,w,h){
+  let path='M0 '+h,net=0;
+  for(const p of r.rows){
+    net+=p.g;
+    path+=` H${w*p.at/end} L${w*(p.at+p.d)/end} ${h*(1-net/total(r))}`;
+  }
+  return path+' H'+w*endOf(r)/end;
+}
+function chart(r){
+  if(!r.rows.length)return '<p class="hint">各投を追加すると目標曲線を設定できます。</p>';
+  if(!complete(r))return `<p class="hint">第${r.rows.findIndex(p=>!p.d)+1}投の注湯時間を入力してください。全投の時間がそろうと目標曲線を表示します。</p>`;
+  return `<svg id="profile" viewBox="0 -4 300 98" preserveAspectRatio="none" role="img" aria-label="累計注湯量の目標曲線。各投の数値は計画欄に表示">
+  <path d="M0 0H300M0 45H300M0 90H300" stroke="var(--border)" opacity=".5"/>
+  <path d="${line(r,endOf(r),300,90)}" fill="none" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+  <div class="tools hint"><span>0:00</span>目標曲線<span>${clock(endOf(r))}</span></div>`;
+}
+let frame=0,elapsed=0,waiting=0,paused=false,manual=false,prevTime=0;
+function simulated(t){
+  if(!active.rows.length)return Math.min(total(active),t*35);
+  return active.rows.reduce((sum,p,i)=>{
+    // Synthetic readings only. Never use these to fill missing recipe durations.
+    const duration=p.d??Math.min(20,(active.rows[i+1]?.at??(p.at+20))-p.at);
+    const u=Math.min(1,Math.max(0,(t-p.at)/duration));
+    return sum+p.g*(u-.04*Math.sin(2*Math.PI*u));
+  },0);
+}
+function paint(){
+  const r=active,t=elapsed, ready=complete(r);
+  const now=simulated(t);
+  const next=r.rows.find(p=>p.at>t);
+  const i=next?r.rows.indexOf(next)-1:r.rows.length-1;
+  const p=r.rows[i];
+  const until=p?.d&&t<p.at+p.d?p.at+p.d:next?.at??(r.finish>t?r.finish:null);
+  const start=p?.d&&t>=p.at+p.d?p.at+p.d:p?.at??0;
+  const progress=waiting?1-waiting/3:until?Math.min(1,Math.max(0,(t-start)/(until-start))):now/total(r);
+  const gap=p?.d&&t>=p.at+p.d;
+  document.body.style.setProperty('--phase',waiting||gap?'var(--orange)':'var(--blue)');
+  const set=(id,text)=>{if(el(id).textContent!==text)el(id).textContent=text};
+  set('phase',waiting?'注湯待ち':paused?'一時停止':gap||!p&&next?'待機':p?`第${i+1}投`:'計測中');
+  set('left',waiting?String(Math.ceil(waiting)):until?clock(Math.ceil(until-t)):clock(t));
+  const limit=p?r.rows.slice(0,i+1).reduce((s,v)=>s+v.g,0):total(r);
+  set('guide',waiting?'模擬カウントダウン':!until?'経過時間':gap||!p?next?'次の注湯まで':'終了予定まで':grams(limit)+' まで注ぐ');
+  el('left').setAttribute('aria-label',waiting?'開始まで':until?'残り時間':'経過時間');
+  const value=matchMedia('(prefers-reduced-motion: reduce)').matches?Math.floor(progress*12)/12:progress;
+  el('arc').setAttribute('stroke-dashoffset',1-value);
+  el('tip').setAttribute('transform',`rotate(${360*value} 180 180)`);
+  set('grams',(now/10).toFixed(1));
+  set('rest',`累計目標 ${grams(limit)} · 残り ${Math.max(0,(limit-now)/10).toFixed(1)} g`);
+  const goal=ready&&t<=endOf(r)?targetAt(r,t):null;
+  set('delta',goal===null?'目標曲線との差 —':`目標 ${(goal/10).toFixed(1)} g ／ 差 ${((now-goal)/10).toFixed(1)} g`);
+  set('elapsed',clock(t));
+  set('flow',((now-simulated(Math.max(0,t-.1)))).toFixed(1));
+  const span=Math.max(60,ready?endOf(r):r.finish||0,Math.ceil(t/30)*30);
+  set('ceiling',grams(total(r)));
+  set('times','0:00　—　'+clock(span));
+  el('flowLine').setAttribute('d',ready?line(r,span,480,200):'');
+  let path='M0 200';
+  for(let j=1;j<=Math.min(300,Math.ceil(t*4));j++){
+    const at=t*j/Math.min(300,Math.ceil(t*4));
+    path+=` L${480*at/span} ${200-200*simulated(at)/total(r)}`;
+  }
+  el('weightLine').setAttribute('d',path);
+  el('cursor').setAttribute('transform',`translate(${480*t/span} 0)`);
+}
+function tick(ms){
+  if(!busy||paused)return;
+  if(ms-prevTime>=50){
+    const step=(ms-prevTime)/1000;
+    prevTime=ms;
+    if(waiting)waiting=Math.max(0,waiting-step);
+    else elapsed+=step*(manual?1:5);
+    paint();
+  }
+  frame=requestAnimationFrame(tick);
+}
+function start(isManual){
+  manual=isManual;waiting=manual?0:3;elapsed=0;busy=true;paused=false;
+  screen(0,'','','計測中は条件を変更できません。終了すると準備に戻ります。');
+  el('caption').textContent=active.name+' · '+(manual?'手動・等速':'自動・5倍速')+' · 模擬データ';
+  el('pause').textContent='一時停止';
+  el('comparisonKey').hidden=!complete(active);
+  paint();prevTime=performance.now();frame=requestAnimationFrame(tick);
+}
+el('pause').onclick=()=>{
+  paused=!paused;
+  cancelAnimationFrame(frame);
+  el('pause').textContent=paused?'再開':'一時停止';
+  paint();
+  if(!paused){prevTime=performance.now();frame=requestAnimationFrame(tick)}
+};
+el('end').onclick=()=>{
+  busy=false;cancelAnimationFrame(frame);home('模擬計測を終了しました。');
+};
+home();
+</script></body></html>
